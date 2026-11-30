@@ -2,7 +2,7 @@
 
 ## Start Here
 
-Only specifications exist today. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Obtain approval of `docs/` before creating `src/`, dependency files, Dockerfiles, or deployment manifests.
+HU-01 has source code; later stories remain specified in `docs/`. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Review and approve documentation changes before implementing a new scope.
 
 ## Guide by Task
 
@@ -18,14 +18,14 @@ Only specifications exist today. Read `docs/user-stories.md` for scope, `docs/ar
 
 ## Project Structure & Boundaries
 
-Planned modules are `backend/` (gateway, ticket and notification services), `frontend/` (Angular), `lambda/thumbnail/`, `infra/`, and `scripts/`. Follow the documented hexagonal design: domain rules do not import Spring, JPA, Kafka, or AWS; adapters implement application ports. Services own separate data. Update contracts before implementation when an interface changes.
+Existing modules are `backend/` (`auth-common`, gateway, ticket and notification services), `frontend/` (Angular), `infra/local/` (Minikube), and `scripts/`. The gateway uses WebFlux/Netty; `auth-common` and business services use Spring MVC. Do not add `auth-common` to the gateway classpath. `lambda/thumbnail/` and other infrastructure arrive in later stories. Follow the documented hexagonal design: domain rules do not import Spring, JPA, Kafka, or AWS; adapters implement application ports. Services own separate data. Update contracts before implementation when an interface changes.
 
 ## Commands & Verification
 
-From the repository root in PowerShell, validate the current event schema with `Get-Content .\docs\contracts\events\ticket-event.v1.schema.json -Raw | ConvertFrom-Json | Out-Null`; lint OpenAPI with `npx --yes @redocly/cli lint .\docs\contracts\openapi.yaml` when the tool is available. Once source exists, use `.\backend\mvnw.cmd -f .\backend\pom.xml verify`, `npm ci --prefix .\frontend`, and `npm run test --prefix .\frontend -- --watch=false`. Run milestone smoke tests before merging.
+From the repository root in PowerShell, validate the current event schema with `Get-Content .\docs\contracts\events\ticket-event.v1.schema.json -Raw | ConvertFrom-Json | Out-Null`; lint OpenAPI with `npx --yes @redocly/cli lint .\docs\contracts\openapi.yaml` when available. Run `.\backend\mvnw.cmd -f .\backend\pom.xml verify` (tests and Spotless), `npm ci --prefix .\frontend`, `npm run test --prefix .\frontend -- --watch=false`, and `npm run build --prefix .\frontend`. Use `docs/hu-01-local.md` for the Minikube smoke test.
 
 ## Commits, Pull Requests & Security
 
-There is no Git history yet. Use GitFlow: `main` for stable releases, `develop` for integration, and one `feature/HU-XX-description` branch from `develop` for the requested HU. The agent may prepare branches but must not stage, commit, push, merge, or create PRs; give the owner a proposed commit message and exact commands instead. An empty repository needs an owner-made first commit before both base branches can exist. Never commit credentials, `env.local.json`, or real user data.
+Git history and `main`/`develop` exist. Use GitFlow: `main` for stable releases, `develop` for integration, and one `feature/HU-XX-description` branch from `develop` for the requested HU. The agent may prepare branches but must not stage, commit, push, merge, or create PRs; give the owner a proposed commit message and exact commands instead. Never commit credentials, `env.local.json`, or real user data.
 
 These guides adapt [José López's Java/Spring Boot article](https://josealopez.dev/blog/agents-md-java-spring-boot) to this project's architecture and versions.

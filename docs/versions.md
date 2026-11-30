@@ -1,6 +1,6 @@
 # Versiones y política de dependencias
 
-Estado: propuesta para revisión. Selección verificada el 2026-11-27. Estas versiones son el objetivo de la implementación de la mesa de ayuda 1.0; aún no se han creado archivos de dependencias.
+Estado: selección verificada el 2026-11-27. HU-01 materializa las versiones aplicables en Maven Wrapper, `backend/pom.xml`, `frontend/package.json`, `frontend/package-lock.json` y manifiestos locales. Las versiones de componentes de historias posteriores siguen previstas.
 
 ## Versiones directas
 
@@ -8,13 +8,15 @@ Estado: propuesta para revisión. Selección verificada el 2026-11-27. Estas ver
 | --- | --- | --- |
 | Java | 21 LTS (`--release 21`) | Los tres procesos Spring. Se aceptan actualizaciones de seguridad dentro de Java 21. |
 | Apache Maven y Maven Wrapper | 3.9.16 | Construcción reproducible del backend. |
+| Spotless Maven / google-java-format | 3.10.4 / 2.0.0 | Formato Java AOSP verificado por `mvn verify`. |
 | Spring Boot | 4.1.3 | Versión del parent/BOM de Maven para gateway y servicios. |
-| Spring Cloud BOM | 2025.1.5 | Gestiona Spring Cloud Gateway y es compatible con Spring Boot 4.1.x. |
+| Spring Cloud BOM | 2025.1.5 | Gestiona Spring Cloud Gateway Server WebFlux; gateway usa Netty y los servicios usan Spring MVC. Compatible con Spring Boot 4.1.x. |
 | Lombok | 1.18.48 | Procesador de anotaciones para reducir código repetitivo fuera del dominio. |
 | MapStruct | 1.6.3 | API y procesador de anotaciones para mapeos explícitos entre modelos. |
 | lombok-mapstruct-binding | 0.2.0 | Procesador adicional requerido al combinar Lombok moderno y MapStruct. |
 | Node.js local y CI | 24.14.0 | Ejecución de Angular, herramientas frontend y construcción de Lambda. Coincide con la versión local comprobada. |
 | Angular y Angular CLI | 21.2.26 | Frontend. Todos los paquetes `@angular/*` directos mantienen la misma versión. |
+| Prettier / Vitest / jsdom | 3.10.1 / 4.1.12 / 28.1.0 | Formato y pruebas del frontend en HU-01. |
 | TypeScript | 5.9.3 | Frontend y fuente de la función Lambda. Angular 21 requiere TypeScript 5.9.x. |
 | RxJS | 7.8.2 | Dependencia del frontend, dentro del rango compatible con Angular 21. |
 | keycloak-js | 26.2.5 | Cliente OIDC del frontend; su ciclo de versiones es independiente del servidor. |
@@ -26,7 +28,7 @@ Estado: propuesta para revisión. Selección verificada el 2026-11-27. Estas ver
 | Minikube | 1.39.0 | Clúster local; Kubernetes 1.37.0 como versión objetivo. |
 | AWS Lambda | Runtime `nodejs24.x` | La función se escribe en TypeScript 5.9.3 y se empaqueta como JavaScript. El parche del runtime lo gestiona AWS. |
 
-No se fija una versión separada para Spring Security, Spring Data JPA, Spring Data Redis, Spring for Apache Kafka, Flyway, controlador PostgreSQL, JUnit, Mockito ni Testcontainers: se toma la versión administrada por el BOM de Spring Boot 4.1.3. El broker Kafka y su cliente Java no necesitan compartir el mismo número de versión; las pruebas de integración verificarán el protocolo realmente usado. Las dependencias directas de npm se guardarán con versiones exactas y `package-lock.json`; los contenedores se fijarán además por digest al crear los manifiestos.
+No se fija una versión separada para Spring Security, Spring Data JPA, Spring Data Redis, Spring for Apache Kafka, Flyway, controlador PostgreSQL, JUnit, Mockito ni Testcontainers: se toma la versión administrada por el BOM de Spring Boot 4.1.3. Ese BOM administra JUnit Jupiter 6.0.3, por lo que las pruebas usarán JUnit 6 y no se añadirá un BOM de JUnit independiente. El broker Kafka y su cliente Java no necesitan compartir el mismo número de versión; las pruebas de integración verificarán el protocolo realmente usado. Las dependencias directas de npm se guardarán con versiones exactas y `package-lock.json`; los contenedores se fijarán además por digest al crear los manifiestos.
 
 Docker, kubectl, AWS SAM CLI y Git se verificarán al iniciar la implementación. No se fija aquí un parche de Docker Desktop, kubectl o SAM porque son herramientas externas al artefacto y se actualizarán con parches de seguridad; el pipeline y los scripts comprobarán su compatibilidad. Las acciones de GitHub Actions se fijarán por SHA en el workflow.
 
@@ -48,7 +50,7 @@ El compilador Maven incluirá en `annotationProcessorPaths` el procesador de Map
 
 ## Fuentes de compatibilidad y versiones
 
-- [Spring Boot: versiones estables](https://docs.spring.io/spring-boot/) y [Spring Cloud 2025.1.5 compatible con Boot 4.1.x](https://spring.io/blog/2026/11/20/spring-cloud-2025-1-5-has-been-released/).
+- [Spring Boot: versiones estables](https://docs.spring.io/spring-boot/), [dependencias administradas de Boot 4.1.3](https://docs.spring.io/spring-boot/4.1/appendix/dependency-versions/coordinates.html) y [Spring Cloud 2025.1.5 compatible con Boot 4.1.x](https://spring.io/blog/2026/11/20/spring-cloud-2025-1-5-has-been-released/).
 - [Angular: compatibilidad de Node, TypeScript y RxJS](https://angular.dev/reference/versions), [Angular 21.2.26](https://www.npmjs.com/package/@angular/core?activeTab=versions) y [Angular CLI 21.2.26](https://www.npmjs.com/package/@angular/cli?activeTab=versions).
 - [Lombok 1.18.48](https://projectlombok.org/changelog) y [MapStruct 1.6.3 con lombok-mapstruct-binding](https://mapstruct.org/documentation/stable/reference/html/).
 - [Keycloak 26.8.2 y keycloak-js 26.2.5](https://www.keycloak.org/downloads).

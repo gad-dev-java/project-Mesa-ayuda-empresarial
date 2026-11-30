@@ -11,6 +11,8 @@ servers:
 security:
   - oidc: []
 tags:
+  - name: Session
+    description: Identidad y roles verificados por el backend.
   - name: Categories
   - name: Technicians
   - name: Tickets
@@ -18,6 +20,19 @@ tags:
   - name: Metrics
   - name: Notifications
 paths:
+  /api/v1/session:
+    get:
+      tags: [Session]
+      summary: Devuelve la identidad y roles autenticados
+      operationId: getSession
+      responses:
+        '200':
+          description: Sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/v1/categories:
     get:
       tags: [Categories]
@@ -517,6 +532,15 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
   schemas:
+    Session:
+      type: object
+      required: [userId, roles]
+      properties:
+        userId: { type: string, format: uuid }
+        roles:
+          type: array
+          uniqueItems: true
+          items: { type: string, enum: [EMPLEADO, TECNICO, ADMIN] }
     Technician:
       type: object
       required: [id, displayName]

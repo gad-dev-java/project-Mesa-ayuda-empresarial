@@ -1,0 +1,155 @@
+package dev.gad.helpdesk.gateway;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.web.server.reactive.context.ReactiveWebServerApplicationContext;
+import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+import reactor.core.publisher.Mono;
+import reactor.netty.DisposableServer;
+import reactor.netty.http.server.HttpServer;
+
+import java.util.List;
+import java.util.Map;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureWebTestClient
+class GatewaySecurityIT {
+    private static final DisposableServer DOWNSTREAM =
+            HttpServer.create()
+                    .host("127.0.0.1")
+                    .port(0)
+                    .route(routes ->
+                            routes.get(
+                                    "/api/v1/session",
+                                    (request, response) -> {
+                                        if (!"Bearer employee"
+                                                .equals(
+                                                        request.requestHeaders()
+                                                                .get(HttpHeaders.AUTHORIZATION))) {
+                                            return response.status(401).send();
+                                        }
+                                        return response.header(
+                                                        HttpHeaders.CONTENT_TYPE,
+                                                        "application/json")
+                                                .sendString(
+                                                        Mono.just(
+                                                                "{\"userId\":\"user-1\",\"roles\":[\"EMPLEADO\"]}"));
+                                    }))
+                    .bindNow();
+
+    @DynamicPropertySource
+    static void downstream(DynamicPropertyRegistry registry) {
+        registry.add("TICKET_SERVICE_URI", () -> "http://127.0.0.1:" + DOWNSTREAM.port());
+    }
+
+    @AfterAll
+    static void stopDownstream() {
+        DOWNSTREAM.disposeNow();
+    }
+
+    @Autowired ApplicationContext context;
+
+    @Autowired WebTestClient client;
+
+    @MockitoBean ReactiveJwtDecoder decoder;
+
+    @BeforeEach
+    void decodeTestTokens() {
+        when(decoder.decode(anyString()))
+                .thenAnswer(invocation -> {
+                    String token = invocation.getArgument(0);
+                    if (!List.of("employee", "no-role").contains(token)) {
+                        return Mono.error(new BadJwtException("Invalid token"));
+                    }
+                    List<String> roles = token.equals("employee") ? List.of("EMPLEADO") : List.of();
+                    Jwt jwt =
+                            Jwt.withTokenValue(token)
+                                    .header("alg", "RS256")
+                                    .subject("user-1")
+                                    .claim("realm_access", Map.of("roles", roles))
+                                    .build();
+                    return Mono.just(jwt);
+                });
+    }
+
+    @Test
+    void startsOnReactiveServer() {
+        assertInstanceOf(ReactiveWebServerApplicationContext.class, context);
+        client.get().uri("/internal/health").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void rejectsMissingAndInvalidTokens() {
+        client.get()
+                .uri("/api/v1/session")
+                .exchange()
+                .expectStatus()
+                .isUnauthorized()
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("UNAUTHORIZED");
+        client.get()
+                .uri("/api/v1/session")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer invalid")
+                .exchange()
+                .expectStatus()
+                .isUnauthorized();
+    }
+
+    @Test
+    void rejectsTokenWithoutApplicationRole() {
+        client.get()
+                .uri("/api/v1/session")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer no-role")
+                .exchange()
+                .expectStatus()
+                .isForbidden()
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("FORBIDDEN");
+    }
+
+    @Test
+    void forwardsAuthorizedRequestAndBearerToken() {
+        client.get()
+                .uri("/api/v1/session")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.roles[0]")
+                .isEqualTo("EMPLEADO");
+    }
+
+    @Test
+    void allowsBrowserPreflight() {
+        client.options()
+                .uri("/api/v1/session")
+                .header(HttpHeaders.ORIGIN, "http://localhost:4200")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200");
+    }
+}

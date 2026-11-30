@@ -1,0 +1,10 @@
+.git
+.idea
+frontend
+docs
+infra
+scripts
+backend/**/src
+backend/**/target/*.jar.original
+backend/.mvn
+backend/mvnw*

@@ -39,16 +39,17 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] Keycloak autentica mediante OIDC.
-- [ ] Angular muestra la navegación de `EMPLEADO`, `TECNICO` o `ADMIN`.
-- [ ] una petición sin token devuelve 401 y una operación sin permiso devuelve 403.
-- [ ] el backend vuelve a comprobar rol y pertenencia al recurso.
+- [x] Keycloak autentica mediante OIDC.
+- [x] Angular muestra la navegación de `EMPLEADO`, `TECNICO` o `ADMIN`.
+- [x] una petición sin token devuelve 401 y una operación sin permiso devuelve 403.
+- [x] el backend vuelve a comprobar el rol en gateway y servicios.
+- [ ] el backend vuelve a comprobar la pertenencia al recurso en endpoints de tickets; la política está probada, pero su conexión con recursos persistidos corresponde a HU-04.
 
 **Casos borde y errores**
 
-- [ ] un token expirado exige nuevo inicio de sesión.
-- [ ] cambiar el rol en el frontend no concede permisos.
-- [ ] un usuario deshabilitado no accede.
+- [x] un token expirado exige nuevo inicio de sesión.
+- [x] cambiar el rol en el frontend no concede permisos.
+- [x] un usuario deshabilitado no puede iniciar una sesión nueva; un JWT emitido antes de deshabilitarlo puede seguir válido hasta expirar.
 
 **Alcance técnico por capa**
 

@@ -48,7 +48,7 @@ El productor incluye `recipientUserIds` en el evento para que notificaciones no 
 ```mermaid
 flowchart LR
   Browser[Angular en navegador] --> KC[Keycloak OIDC]
-  Browser --> GW[Spring Cloud Gateway]
+  Browser --> GW[Spring Cloud Gateway WebFlux / Netty]
   GW --> TS[ticket-service]
   GW --> NS[notification-service]
   TS --> TDB[(PostgreSQL: tickets)]
@@ -137,7 +137,7 @@ En AWS, si se decide ampliar el proyecto, Angular pasaría a S3 + CloudFront; la
 | --- | --- | --- |
 | ADR-01 | Dos microservicios de negocio: tickets y notificaciones. La separación permite demostrar propiedad de datos y eventos asíncronos con un límite funcional claro. | Más despliegue y observabilidad que un monolito modular. No se crean servicios independientes para métricas, adjuntos ni usuarios. |
 | ADR-02 | REST para consultas y comandos del frontend; Kafka para eventos de tickets hacia notificaciones. | Las notificaciones son eventualmente consistentes y los consumidores deben tolerar duplicados. |
-| ADR-03 | Spring Cloud Gateway como única entrada HTTP para el frontend. | Añade un proceso; concentra enrutamiento y configuración de CORS. La autorización de negocio permanece en los servicios. |
+| ADR-03 | Spring Cloud Gateway Server WebFlux sobre Netty como única entrada HTTP para el frontend. Los servicios de negocio mantienen Spring MVC. | Añade un proceso y dos modelos web; concentra enrutamiento, CORS y la primera validación JWT. La autorización de negocio permanece en los servicios. El gateway no arrastra Spring MVC ni ejecuta un servidor servlet. |
 | ADR-04 | Keycloak con OIDC Authorization Code + PKCE para Angular; Spring Security Resource Server valida JWT. `ticket-service` consulta usuarios técnicos mediante un cliente de servicio con permisos de lectura limitados en Keycloak. | Se opera un producto adicional y una integración de directorio, pero se evita implementar emisión y recuperación de credenciales. |
 | ADR-05 | PostgreSQL por servicio lógico; Flyway para migraciones. | Una sola instancia local reduce recursos; se prohíben consultas y transacciones cruzadas entre bases de servicios. |
 | ADR-06 | Outbox transaccional en `ticket-service`; Kafka con clave `ticketId`; deduplicación por `eventId` en `notification-service`. | Hay un publicador y tablas adicionales. A cambio, un cambio de ticket no pierde su intención de publicar el evento. |
@@ -148,7 +148,7 @@ En AWS, si se decide ampliar el proyecto, Angular pasaría a S3 + CloudFront; la
 
 ### Tecnologías y versiones previstas
 
-Java 21, Spring Boot, Spring Cloud Gateway, Spring Security, Spring Data JPA, Spring for Apache Kafka, Spring Data Redis, Flyway, Lombok, MapStruct, PostgreSQL, Apache Kafka, Redis, Keycloak, Angular con TypeScript/HTML/CSS, Docker, Minikube, SeaweedFS, AWS SAM, S3, Lambda, JUnit 5, Mockito, Testcontainers, OpenAPI y GitHub Actions. Las versiones directas y la política para dependencias administradas están fijadas en [`versions.md`](versions.md).
+Java 21, Spring Boot, Spring Cloud Gateway, Spring Security, Spring Data JPA, Spring for Apache Kafka, Spring Data Redis, Flyway, Lombok, MapStruct, PostgreSQL, Apache Kafka, Redis, Keycloak, Angular con TypeScript/HTML/CSS, Docker, Minikube, SeaweedFS, AWS SAM, S3, Lambda, JUnit Jupiter 6, Mockito, Testcontainers, OpenAPI y GitHub Actions. Las versiones directas y la política para dependencias administradas están fijadas en [`versions.md`](versions.md).
 
 Lombok se limita a clases de infraestructura y DTO donde reduzca código repetitivo; el dominio conserva constructores y métodos explícitos para mostrar sus invariantes. MapStruct transforma DTO, comandos y modelos de lectura con mapeos declarados; no ejecuta reglas de negocio ni decide permisos. La combinación incluye `lombok-mapstruct-binding` como procesador de anotaciones. Se evita `@Data` en entidades JPA y el mapeo automático de notas internas a respuestas visibles para empleados.
 
@@ -158,7 +158,8 @@ Lombok se limita a clases de infraestructura y DTO donde reduzca código repetit
 backend/
   pom.xml                         # agregador Maven
   mvnw.cmd, mvnw, .mvn/
-  gateway/
+  auth-common/                     # seguridad servlet compartida por los servicios
+  gateway/                         # WebFlux/Netty y seguridad reactiva
   ticket-service/
     src/main/java/.../ticket/
       domain/                     # Ticket, transiciones y SLA
@@ -181,6 +182,7 @@ backend/
     src/main/resources/db/migration/
     src/test/
 frontend/                         # Angular
+infra/local/                     # despliegue Minikube inicial de HU-01
 lambda/thumbnail/                 # función y pruebas
 infra/k8s/base/
 infra/k8s/overlays/local/
@@ -195,6 +197,8 @@ docs/
 ```
 
 El dominio no importa tipos HTTP, JPA, Kafka o AWS. Los casos de uso dependen de interfaces pequeñas (`TicketRepository`, `EventOutbox`, `AttachmentStorage`, `TechnicianDirectory`, `Clock`); los adaptadores implementan esas interfaces. Esto aplica inversión de dependencias y facilita pruebas. Cada clase tiene una responsabilidad concreta; nuevas formas de almacenar adjuntos o publicar eventos se agregan como adaptadores sin cambiar las reglas del ticket. `notification-service` usa la misma separación en una escala menor.
+
+HU-01 añade `auth-common` como biblioteca servlet interna de `ticket-service` y `notification-service`, no como servicio ni base de datos. Comparte la conversión de roles del JWT, la política de rutas autenticadas y el formato de 401/403 entre esos servicios. El gateway tiene su propia configuración reactiva de Spring Security y la misma interpretación de roles; así no incorpora Spring MVC por dependencia transitiva. Cada proceso valida el JWT por separado. `GET /api/v1/session` pertenece a `ticket-service`; el gateway solo lo enruta. La política de pertenencia de tickets queda lista para los casos de uso de HU-04, cuando existan recursos persistidos.
 
 ## 5. Modelo de datos
 
@@ -289,6 +293,7 @@ erDiagram
 - API pública: [`contracts/openapi.yaml`](contracts/openapi.yaml). Los servicios internos no exponen tablas ni entidades JPA.
 - Eventos: [`contracts/events/ticket-event.v1.schema.json`](contracts/events/ticket-event.v1.schema.json). Tópico `ticket.events.v1`, clave `ticketId`, entrega al menos una vez. El consumidor guarda `eventId` junto con la notificación para hacer el procesamiento idempotente.
 - Los tokens JWT se validan en gateway y servicios; el servicio comprueba pertenencia y rol. Angular no decide permisos de negocio.
+- Deshabilitar un usuario en Keycloak bloquea nuevos inicios de sesión. Un JWT ya emitido puede seguir siendo válido hasta su expiración; el realm local usa un plazo corto y la interfaz exige iniciar sesión de nuevo al expirar.
 - Las URLs prefirmadas se emiten solo después de validar identidad, ticket, tipo y tamaño solicitado. Antes de marcar un adjunto como listo, el backend consulta el objeto y vuelve a comprobar tipo y tamaño reales; si no cumplen, rechaza y elimina el objeto. Los buckets de entrada y miniaturas son distintos para evitar invocaciones recursivas.
 - Variables locales: URL de Keycloak, credencial del cliente de lectura del directorio, JDBC por servicio, Kafka bootstrap, Redis, endpoint SeaweedFS/S3, nombres de buckets y credenciales de desarrollo. Se documentarán en un archivo de ejemplo, sin secretos reales. En AWS se usarían IAM y Secrets Manager. Nunca se versionan claves AWS, tokens ni contraseñas reales.
 - Local: Minikube, un broker Kafka, una instancia PostgreSQL con bases separadas y SeaweedFS. Lambda se prueba con SAM CLI y evento S3 reproducible. La prueba real en AWS es independiente y temporal.
@@ -297,7 +302,7 @@ erDiagram
 
 | Nivel | Qué verifica | Herramientas |
 | --- | --- | --- |
-| Unitarias | Transiciones de estado, roles, SLA, cálculo de destinatarios, invalidación lógica de caché | JUnit 5, Mockito, reloj inyectable |
+| Unitarias | Transiciones de estado, roles, SLA, cálculo de destinatarios, invalidación lógica de caché | JUnit Jupiter 6, Mockito, reloj inyectable |
 | Integración | Migraciones, repositorios, outbox, Kafka, Redis, deduplicación y autorización HTTP | Testcontainers, Spring Boot Test |
 | Contratos | OpenAPI, esquema JSON de eventos y compatibilidad de consumidores | Validador OpenAPI/JSON Schema en CI |
 | Frontend | Formularios, rutas, estados y permisos visibles | Pruebas Angular |
@@ -308,8 +313,8 @@ Se documentarán tiempos y resultados observados, sin afirmar escalabilidad de p
 
 ## 8. Referencias técnicas
 
-- [Spring Cloud Gateway](https://docs.spring.io/spring-cloud-gateway/reference/intro.html)
-- [Spring Security Resource Server JWT](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html)
+- [Spring Cloud Gateway Server WebFlux](https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/starter.html)
+- [Spring Security Resource Server JWT: reactivo](https://docs.spring.io/spring-security/reference/reactive/oauth2/resource-server/jwt.html) y [servlet](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html)
 - [Spring for Apache Kafka](https://docs.spring.io/spring-kafka/reference/kafka.html)
 - [Keycloak Admin REST API](https://www.keycloak.org/docs-api/latest/rest-api/index.html)
 - [AWS S3: carga con URL prefirmada](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html)

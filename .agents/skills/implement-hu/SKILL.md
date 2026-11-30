@@ -1,6 +1,6 @@
 ---
 name: implement-hu
-description: Implementa exactamente una historia de usuario HU-XX de esta mesa de ayuda en su rama GitFlow, sin hacer commit ni push; comprueba dependencias y pruebas sin avanzar a otras HU.
+description: Implementa exactamente una historia de usuario HU-XX de esta mesa de ayuda en su rama GitFlow, sin hacer commit ni push; comprueba dependencias y pruebas, y explica al final los cambios fuera del frontend.
 ---
 
 Implementa **solo la HU cuyo identificador indique el usuario** y explica las decisiones como mentor técnico. Una invocación de esta skill corresponde a una HU, no a todas las HU de un hito ni a la versión 1.0 completa. Si el usuario no indica `HU-XX`, pide ese identificador antes de construir. Para revisar documentación sin implementar, sigue `AGENTS.md` y las guías de `docs/`.
@@ -26,4 +26,4 @@ Implementa **solo la HU cuyo identificador indique el usuario** y explica las de
 
 ## Entrega didáctica
 
-Al finalizar, explica: (1) el flujo de la HU elegida desde Angular o HTTP hasta la respuesta y los eventos; (2) cada archivo creado o modificado, agrupado por capa, con ruta, responsabilidad y decisiones relevantes; (3) dónde se resolvió cada caso borde; (4) comandos y pasos exactos para probar esa HU localmente en Minikube; y (5) rama activa, estado de Git, mensaje y comandos de commit propuestos. Distingue lo implementado de lo pendiente y no continúes con otra HU sin una nueva indicación del usuario.
+Al finalizar, explica el código agregado o modificado **fuera de `frontend/`**: (1) el flujo de la HU desde la entrada HTTP o el evento hasta la respuesta y sus efectos; (2) cada archivo de backend, infraestructura, scripts, contratos, migraciones, configuración, documentación u otra ubicación fuera de `frontend/` que hayas creado o modificado, con su ruta, responsabilidad, funcionamiento y decisiones relevantes; (3) dónde se resolvió cada caso borde; (4) comandos y pasos exactos para probar esa HU localmente en Minikube; y (5) rama activa, estado de Git, mensaje y comandos de commit propuestos. No expliques código, componentes ni archivos de `frontend/` en la entrega, aunque la HU haya requerido implementarlos. Distingue lo implementado de lo pendiente y no continúes con otra HU sin una nueva indicación del usuario.

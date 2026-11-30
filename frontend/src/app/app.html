@@ -1,0 +1,26 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">Mesa de ayuda</a>
+  @if (auth.session(); as session) {
+    <nav aria-label="Navegación por rol">
+      @if (session.roles.includes('EMPLEADO')) {
+        <a routerLink="/empleado" routerLinkActive="active">Empleado</a>
+      }
+      @if (session.roles.includes('TECNICO')) {
+        <a routerLink="/tecnico" routerLinkActive="active">Técnico</a>
+      }
+      @if (session.roles.includes('ADMIN')) {
+        <a routerLink="/admin" routerLinkActive="active">Administración</a>
+      }
+    </nav>
+    <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+  }
+</header>
+<main>
+  @if (auth.expired()) {
+    <p role="alert">La sesión venció. Inicia sesión de nuevo.</p>
+  }
+  @if (auth.forbidden()) {
+    <p role="alert">Tu cuenta no tiene un rol habilitado para esta aplicación.</p>
+  }
+  <router-outlet />
+</main>
