@@ -1,0 +1,32 @@
+{
+  "realm": "helpdesk",
+  "enabled": true,
+  "displayName": "Mesa de ayuda local",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "EMPLEADO" },
+      { "name": "TECNICO" },
+      { "name": "ADMIN" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "helpdesk-spa",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    { "username": "empleado", "email": "empleado@example.test", "firstName": "Demo", "lastName": "Empleado", "enabled": true, "emailVerified": true, "realmRoles": ["EMPLEADO"], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "tecnico", "email": "tecnico@example.test", "firstName": "Demo", "lastName": "Tecnico", "enabled": true, "emailVerified": true, "realmRoles": ["TECNICO"], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "admin-demo", "email": "admin@example.test", "firstName": "Demo", "lastName": "Admin", "enabled": true, "emailVerified": true, "realmRoles": ["ADMIN"], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "sin-rol", "email": "sin-rol@example.test", "firstName": "Demo", "lastName": "SinRol", "enabled": true, "emailVerified": true, "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "deshabilitado", "email": "deshabilitado@example.test", "firstName": "Demo", "lastName": "Deshabilitado", "enabled": false, "emailVerified": true, "realmRoles": ["EMPLEADO"], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] }
+  ]
+}
