@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://helpdesk.example.local/contracts/events/ticket-event.v1.schema.json",
+  "title": "TicketEvent v1",
+  "description": "Evento de ticket publicado en ticket.events.v1 con clave Kafka ticketId. Entrega al menos una vez; eventId permite deduplicación.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "schemaVersion", "eventType", "occurredAt", "ticketId", "actorUserId", "recipientUserIds", "data"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "schemaVersion": { "const": 1 },
+    "eventType": {
+      "type": "string",
+      "enum": ["TicketCreated", "TicketAssigned", "TicketStatusChanged", "PublicCommentAdded", "TicketSlaBreached"]
+    },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "ticketId": { "type": "string", "format": "uuid" },
+    "actorUserId": { "type": ["string", "null"], "format": "uuid" },
+    "recipientUserIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "format": "uuid" }
+    },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "eventType": { "const": "TicketCreated" } } },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "priority", "requesterId"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1 },
+              "priority": { "$ref": "#/$defs/priority" },
+              "requesterId": { "type": "string", "format": "uuid" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "TicketAssigned" } } },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["assigneeId", "previousAssigneeId"],
+            "properties": {
+              "assigneeId": { "type": "string", "format": "uuid" },
+              "previousAssigneeId": { "type": ["string", "null"], "format": "uuid" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "TicketStatusChanged" } } },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {
+              "from": { "$ref": "#/$defs/status" },
+              "to": { "$ref": "#/$defs/status" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "PublicCommentAdded" } } },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["commentId"],
+            "properties": {
+              "commentId": { "type": "string", "format": "uuid" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "TicketSlaBreached" } } },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "dueAt"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["FIRST_RESPONSE", "RESOLUTION"] },
+              "dueAt": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+    "status": { "type": "string", "enum": ["NEW", "ASSIGNED", "IN_PROGRESS", "WAITING_FOR_USER", "RESOLVED", "CLOSED"] }
+  }
+}

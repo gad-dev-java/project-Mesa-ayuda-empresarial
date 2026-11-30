@@ -1,0 +1,31 @@
+# Repository Guidelines
+
+## Start Here
+
+Only specifications exist today. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Obtain approval of `docs/` before creating `src/`, dependency files, Dockerfiles, or deployment manifests.
+
+## Guide by Task
+
+| Task | Read |
+| --- | --- |
+| Java code and annotations | [`docs/java-style.md`](docs/java-style.md), [`docs/annotations.md`](docs/annotations.md) |
+| Feature or endpoint | [`docs/hexagonal-architecture.md`](docs/hexagonal-architecture.md), [`docs/controllers.md`](docs/controllers.md) |
+| DTO or persistence mapping | [`docs/mappers.md`](docs/mappers.md) |
+| Error or access path | [`docs/exceptions.md`](docs/exceptions.md) |
+| Tests and quality gates | [`docs/testing.md`](docs/testing.md) |
+| Logs or tracing | [`docs/logging.md`](docs/logging.md), [`docs/observability.md`](docs/observability.md) |
+| Any multi-step change | [`docs/agentic-workflows.md`](docs/agentic-workflows.md) |
+
+## Project Structure & Boundaries
+
+Planned modules are `backend/` (gateway, ticket and notification services), `frontend/` (Angular), `lambda/thumbnail/`, `infra/`, and `scripts/`. Follow the documented hexagonal design: domain rules do not import Spring, JPA, Kafka, or AWS; adapters implement application ports. Services own separate data. Update contracts before implementation when an interface changes.
+
+## Commands & Verification
+
+From the repository root in PowerShell, validate the current event schema with `Get-Content .\docs\contracts\events\ticket-event.v1.schema.json -Raw | ConvertFrom-Json | Out-Null`; lint OpenAPI with `npx --yes @redocly/cli lint .\docs\contracts\openapi.yaml` when the tool is available. Once source exists, use `.\backend\mvnw.cmd -f .\backend\pom.xml verify`, `npm ci --prefix .\frontend`, and `npm run test --prefix .\frontend -- --watch=false`. Run milestone smoke tests before merging.
+
+## Commits, Pull Requests & Security
+
+There is no Git history yet. Use GitFlow: `main` for stable releases, `develop` for integration, and one `feature/HU-XX-description` branch from `develop` for the requested HU. The agent may prepare branches but must not stage, commit, push, merge, or create PRs; give the owner a proposed commit message and exact commands instead. An empty repository needs an owner-made first commit before both base branches can exist. Never commit credentials, `env.local.json`, or real user data.
+
+These guides adapt [José López's Java/Spring Boot article](https://josealopez.dev/blog/agents-md-java-spring-boot) to this project's architecture and versions.

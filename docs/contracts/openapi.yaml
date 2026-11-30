@@ -1,0 +1,678 @@
+openapi: 3.1.0
+info:
+  title: Mesa de ayuda empresarial - API pública
+  version: 1.0.0
+  description: >-
+    Contrato del API Gateway. Los tokens OIDC proceden de Keycloak. Todas las fechas
+    son UTC ISO 8601. Los errores siguen la estructura ApiError.
+servers:
+  - url: http://localhost:8080
+    description: Entorno local mediante port-forward del gateway
+security:
+  - oidc: []
+tags:
+  - name: Categories
+  - name: Technicians
+  - name: Tickets
+  - name: SLA
+  - name: Metrics
+  - name: Notifications
+paths:
+  /api/v1/categories:
+    get:
+      tags: [Categories]
+      summary: Lista categorías activas
+      operationId: listCategories
+      parameters:
+        - name: includeInactive
+          in: query
+          description: Solo ADMIN puede usar true
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Categorías
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Categories]
+      summary: Crea una categoría (ADMIN)
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/categories/{categoryId}:
+    patch:
+      tags: [Categories]
+      summary: Activa o desactiva una categoría (ADMIN)
+      operationId: setCategoryActive
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+      responses:
+        '200':
+          description: Actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/technicians:
+    get:
+      tags: [Technicians]
+      summary: Lista técnicos activos para asignación (ADMIN)
+      operationId: listTechnicians
+      responses:
+        '200':
+          description: Técnicos activos desde Keycloak
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Technician' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/tickets:
+    get:
+      tags: [Tickets]
+      summary: Lista tickets visibles para el usuario
+      operationId: listTickets
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/TicketStatus' }
+        - name: priority
+          in: query
+          schema: { $ref: '#/components/schemas/Priority' }
+        - name: categoryId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Página de tickets
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Tickets]
+      summary: Crea un ticket (EMPLEADO)
+      operationId: createTicket
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTicket' }
+      responses:
+        '201':
+          description: Ticket creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/v1/tickets/{ticketId}:
+    get:
+      tags: [Tickets]
+      summary: Obtiene un ticket autorizado, comentarios e historial
+      operationId: getTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        '200':
+          description: Detalle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/tickets/{ticketId}/assign:
+    post:
+      tags: [Tickets]
+      summary: Asigna o reasigna un técnico (ADMIN)
+      operationId: assignTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assigneeId]
+              properties:
+                assigneeId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Ticket actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/v1/tickets/{ticketId}/transition:
+    post:
+      tags: [Tickets]
+      summary: Cambia el estado según rol y transición permitida
+      operationId: transitionTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newStatus]
+              properties:
+                newStatus: { $ref: '#/components/schemas/TicketStatus' }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Ticket actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/tickets/{ticketId}/priority:
+    put:
+      tags: [Tickets]
+      summary: Cambia prioridad con motivo (ADMIN)
+      operationId: changePriority
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [priority, reason]
+              properties:
+                priority: { $ref: '#/components/schemas/Priority' }
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: Ticket actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/tickets/{ticketId}/comments:
+    post:
+      tags: [Tickets]
+      summary: Añade comentario público o nota interna
+      operationId: addComment
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body, visibility]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 5000 }
+                visibility: { type: string, enum: [PUBLIC, INTERNAL] }
+      responses:
+        '201':
+          description: Comentario creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/tickets/{ticketId}/attachments/presign:
+    post:
+      tags: [Tickets]
+      summary: Autoriza una subida y crea URL prefirmada
+      operationId: presignAttachment
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, contentType, sizeBytes]
+              properties:
+                fileName: { type: string, minLength: 1, maxLength: 255 }
+                contentType: { type: string, enum: [image/png, image/jpeg, application/pdf] }
+                sizeBytes: { type: integer, minimum: 1, maximum: 10485760 }
+      responses:
+        '200':
+          description: URL temporal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [attachmentId, uploadUrl, expiresAt]
+                properties:
+                  attachmentId: { type: string, format: uuid }
+                  uploadUrl: { type: string, format: uri }
+                  expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/v1/tickets/{ticketId}/attachments/{attachmentId}/complete:
+    post:
+      tags: [Tickets]
+      summary: Confirma que el objeto existe tras subirlo
+      operationId: completeAttachment
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/AttachmentId'
+      responses:
+        '200':
+          description: Adjunto listo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attachment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/tickets/{ticketId}/attachments/{attachmentId}/download-url:
+    get:
+      tags: [Tickets]
+      summary: Devuelve una URL temporal para descargar el original
+      operationId: getAttachmentDownloadUrl
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/AttachmentId'
+      responses:
+        '200':
+          description: URL temporal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [downloadUrl, expiresAt]
+                properties:
+                  downloadUrl: { type: string, format: uri }
+                  expiresAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/sla-policies:
+    get:
+      tags: [SLA]
+      summary: Lista políticas SLA
+      operationId: listSlaPolicies
+      responses:
+        '200':
+          description: Políticas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SlaPolicy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/sla-policies/{priority}:
+    put:
+      tags: [SLA]
+      summary: Configura política por prioridad (ADMIN)
+      operationId: putSlaPolicy
+      parameters:
+        - name: priority
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Priority' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [responseMinutes, resolutionMinutes]
+              properties:
+                responseMinutes: { type: integer, minimum: 1 }
+                resolutionMinutes: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Política actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SlaPolicy' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/metrics/overview:
+    get:
+      tags: [Metrics]
+      summary: Resumen para administradores
+      operationId: getMetricsOverview
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Métricas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetricsOverview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: Lista notificaciones del usuario
+      operationId: listNotifications
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean, default: false }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Página de notificaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/notifications/{notificationId}/read:
+    patch:
+      tags: [Notifications]
+      summary: Marca una notificación propia como leída
+      operationId: markNotificationRead
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Marcada como leída }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: http://localhost:8081/realms/helpdesk/.well-known/openid-configuration
+  parameters:
+    TicketId:
+      name: ticketId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AttachmentId:
+      name: attachmentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 128 }
+  responses:
+    BadRequest:
+      description: Datos o parámetros inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unauthorized:
+      description: Token ausente o inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Forbidden:
+      description: Permiso insuficiente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: Recurso inexistente o no visible para el usuario
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Conflict:
+      description: Conflicto de estado, concurrencia o idempotencia
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unprocessable:
+      description: Regla de negocio incumplida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    Technician:
+      type: object
+      required: [id, displayName]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+    Priority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH, CRITICAL]
+    TicketStatus:
+      type: string
+      enum: [NEW, ASSIGNED, IN_PROGRESS, WAITING_FOR_USER, RESOLVED, CLOSED]
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+    Category:
+      allOf:
+        - $ref: '#/components/schemas/CategoryInput'
+        - type: object
+          required: [id, active]
+          properties:
+            id: { type: string, format: uuid }
+            active: { type: boolean }
+    CreateTicket:
+      type: object
+      required: [title, description, categoryId, priority]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 150 }
+        description: { type: string, minLength: 10, maxLength: 10000 }
+        categoryId: { type: string, format: uuid }
+        priority: { $ref: '#/components/schemas/Priority' }
+    TicketSummary:
+      type: object
+      required: [id, title, status, priority, categoryId, requesterId, createdAt, responseDueAt, resolutionDueAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        status: { $ref: '#/components/schemas/TicketStatus' }
+        priority: { $ref: '#/components/schemas/Priority' }
+        categoryId: { type: string, format: uuid }
+        requesterId: { type: string, format: uuid }
+        assigneeId: { type: [string, 'null'], format: uuid }
+        createdAt: { type: string, format: date-time }
+        responseDueAt: { type: string, format: date-time }
+        resolutionDueAt: { type: string, format: date-time }
+        firstRespondedAt: { type: [string, 'null'], format: date-time }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        responseBreached: { type: boolean }
+        resolutionBreached: { type: boolean }
+        version: { type: integer, minimum: 0 }
+    TicketDetail:
+      allOf:
+        - $ref: '#/components/schemas/TicketSummary'
+        - type: object
+          required: [description, comments, attachments, history]
+          properties:
+            description: { type: string }
+            comments:
+              type: array
+              items: { $ref: '#/components/schemas/Comment' }
+            attachments:
+              type: array
+              items: { $ref: '#/components/schemas/Attachment' }
+            history:
+              type: array
+              items: { $ref: '#/components/schemas/HistoryItem' }
+    TicketPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TicketSummary' }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+    Comment:
+      type: object
+      required: [id, authorId, body, visibility, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        authorId: { type: string, format: uuid }
+        body: { type: string }
+        visibility: { type: string, enum: [PUBLIC, INTERNAL] }
+        createdAt: { type: string, format: date-time }
+    Attachment:
+      type: object
+      required: [id, fileName, contentType, sizeBytes, state, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        fileName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, minimum: 0 }
+        state: { type: string, enum: [PENDING, READY] }
+        thumbnailAvailable: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    HistoryItem:
+      type: object
+      required: [id, action, actorId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string }
+        actorId: { type: string, format: uuid }
+        oldValue: { type: [string, 'null'] }
+        newValue: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    SlaPolicy:
+      type: object
+      required: [priority, responseMinutes, resolutionMinutes, updatedAt]
+      properties:
+        priority: { $ref: '#/components/schemas/Priority' }
+        responseMinutes: { type: integer, minimum: 1 }
+        resolutionMinutes: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+    MetricsOverview:
+      type: object
+      required: [calculatedAt, total, byStatus, byPriority, responseBreached, resolutionBreached]
+      properties:
+        calculatedAt: { type: string, format: date-time }
+        total: { type: integer, minimum: 0 }
+        byStatus:
+          type: object
+          additionalProperties: { type: integer, minimum: 0 }
+        byPriority:
+          type: object
+          additionalProperties: { type: integer, minimum: 0 }
+        responseBreached: { type: integer, minimum: 0 }
+        resolutionBreached: { type: integer, minimum: 0 }
+        averageResolutionMinutes: { type: [number, 'null'], minimum: 0 }
+    Notification:
+      type: object
+      required: [id, ticketId, type, text, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        ticketId: { type: string, format: uuid }
+        type: { type: string }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, 'null'], format: date-time }
+    NotificationPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+    ApiError:
+      type: object
+      required: [code, message, timestamp]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+        traceId: { type: [string, 'null'] }
