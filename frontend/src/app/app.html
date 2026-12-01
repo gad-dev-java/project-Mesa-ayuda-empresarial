@@ -5,6 +5,7 @@
       @if (session.roles.includes('EMPLEADO')) {
         <a routerLink="/empleado" routerLinkActive="active">Empleado</a>
         <a routerLink="/empleado/categorias" routerLinkActive="active">Categorías</a>
+        <a routerLink="/empleado/nuevo-ticket" routerLinkActive="active">Crear ticket</a>
       }
       @if (session.roles.includes('TECNICO')) {
         <a routerLink="/tecnico" routerLinkActive="active">Técnico</a>

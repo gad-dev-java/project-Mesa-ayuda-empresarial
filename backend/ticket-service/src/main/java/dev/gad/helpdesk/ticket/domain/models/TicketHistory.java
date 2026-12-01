@@ -1,0 +1,24 @@
+package dev.gad.helpdesk.ticket.domain.models;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record TicketHistory(
+        UUID id,
+        UUID ticketId,
+        UUID actorId,
+        String action,
+        String oldValue,
+        String newValue,
+        Instant createdAt) {
+    public static TicketHistory created(Ticket ticket) {
+        return new TicketHistory(
+                UUID.randomUUID(),
+                ticket.id(),
+                ticket.requesterId(),
+                "CREATED",
+                null,
+                ticket.status().name(),
+                ticket.createdAt());
+    }
+}

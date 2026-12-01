@@ -2,7 +2,7 @@
 
 ## Start Here
 
-HU-01 has source code and HU-02 adds categories; later stories remain specified in `docs/`. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Review and approve documentation changes before implementing a new scope.
+HU-01 to HU-03 have source code; later stories remain specified in `docs/`. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Review and approve documentation changes before implementing a new scope.
 
 ## Guide by Task
 
@@ -22,7 +22,7 @@ Existing modules are `backend/` (`auth-common`, gateway, ticket and notification
 
 ## Commands & Verification
 
-From the repository root in PowerShell, validate the current event schema with `Get-Content .\docs\contracts\events\ticket-event.v1.schema.json -Raw | ConvertFrom-Json | Out-Null`; lint OpenAPI with `npx --yes @redocly/cli lint .\docs\contracts\openapi.yaml` when available. Run `.\backend\mvnw.cmd -f .\backend\pom.xml verify` (tests and Spotless), `npm ci --prefix .\frontend`, `npm run test --prefix .\frontend -- --watch=false`, and `npm run build --prefix .\frontend`. Use `docs/hu-01-local.md` and `docs/hu-02-local.md` for Minikube smoke tests.
+From the repository root in PowerShell, validate the current event schema with `Get-Content .\docs\contracts\events\ticket-event.v1.schema.json -Raw | ConvertFrom-Json | Out-Null`; lint OpenAPI with `npx --yes @redocly/cli lint .\docs\contracts\openapi.yaml` when available. Run `.\backend\mvnw.cmd -f .\backend\pom.xml verify` (tests and Spotless), `npm ci --prefix .\frontend`, `npm run test --prefix .\frontend -- --watch=false`, and `npm run build --prefix .\frontend`. Use `docs/hu-01-local.md`, `docs/hu-02-local.md`, and `docs/hu-03-local.md` for Minikube smoke tests.
 
 ## Commits, Pull Requests & Security
 

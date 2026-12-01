@@ -93,16 +93,16 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] `POST /api/v1/tickets` devuelve 201 con identificador y estado `NEW`.
-- [ ] el solicitante se toma del JWT.
-- [ ] se guardan ticket, historial y evento outbox en una transacción.
-- [ ] la política SLA vigente fija los vencimientos iniciales.
+- [x] `POST /api/v1/tickets` devuelve 201 con identificador y estado `NEW`.
+- [x] el solicitante se toma del JWT.
+- [x] se guardan ticket, historial y evento outbox en una transacción.
+- [x] la política SLA vigente fija los vencimientos iniciales.
 
 **Casos borde y errores**
 
-- [ ] título, descripción o categoría inválidos devuelven 400.
-- [ ] categoría desactivada devuelve 422.
-- [ ] una petición repetida con la misma clave de idempotencia no crea dos tickets.
+- [x] título, descripción o categoría inválidos devuelven 400.
+- [x] categoría desactivada devuelve 422.
+- [x] una petición repetida con la misma clave de idempotencia no crea dos tickets.
 
 **Alcance técnico por capa**
 

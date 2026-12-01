@@ -4,6 +4,7 @@ import { Home } from './home';
 import { RoleHome } from './role-home';
 import { CategoryAdmin } from './category-admin';
 import { CategoryPicker } from './category-picker';
+import { TicketCreate } from './ticket-create';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -16,6 +17,11 @@ export const routes: Routes = [
   {
     path: 'empleado/categorias',
     component: CategoryPicker,
+    canActivate: [roleGuard('EMPLEADO')],
+  },
+  {
+    path: 'empleado/nuevo-ticket',
+    component: TicketCreate,
     canActivate: [roleGuard('EMPLEADO')],
   },
   {
