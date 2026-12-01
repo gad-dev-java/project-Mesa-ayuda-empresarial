@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 export type TicketPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type TicketStatus =
+  'NEW' | 'ASSIGNED' | 'IN_PROGRESS' | 'WAITING_FOR_USER' | 'RESOLVED' | 'CLOSED';
 
 export interface CreateTicketPayload {
   title: string;
@@ -17,6 +19,51 @@ export interface CreatedTicket {
   resolutionDueAt: string;
 }
 
+export interface TicketSummary {
+  id: string;
+  title: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  categoryId: string;
+  requesterId: string;
+  assigneeId: string | null;
+  createdAt: string;
+  responseDueAt: string;
+  resolutionDueAt: string;
+}
+
+export interface TicketHistoryItem {
+  id: string;
+  action: string;
+  actorId: string;
+  oldValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+}
+
+export interface TicketDetail extends TicketSummary {
+  description: string;
+  comments: unknown[];
+  attachments: unknown[];
+  history: TicketHistoryItem[];
+}
+
+export interface TicketPage {
+  items: TicketSummary[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+export interface TicketFilters {
+  status?: TicketStatus;
+  priority?: TicketPriority;
+  categoryId?: string;
+  q?: string;
+  page: number;
+  size: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TicketApiService {
   private readonly http = inject(HttpClient);
@@ -26,5 +73,21 @@ export class TicketApiService {
     return this.http.post<CreatedTicket>(this.url, payload, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
+  }
+
+  list(filters: TicketFilters) {
+    const params: Record<string, string> = {
+      page: String(filters.page),
+      size: String(filters.size),
+    };
+    if (filters.status) params['status'] = filters.status;
+    if (filters.priority) params['priority'] = filters.priority;
+    if (filters.categoryId) params['categoryId'] = filters.categoryId;
+    if (filters.q) params['q'] = filters.q;
+    return this.http.get<TicketPage>(this.url, { params });
+  }
+
+  get(id: string) {
+    return this.http.get<TicketDetail>(`${this.url}/${encodeURIComponent(id)}`);
   }
 }

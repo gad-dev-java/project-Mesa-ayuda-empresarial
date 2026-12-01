@@ -42,7 +42,7 @@ kubectl rollout status deployment/ticket-service -n helpdesk --timeout=180s
 .\scripts\smoke-ticket-core.ps1
 ```
 
-`smoke-ticket-core.ps1` se entregará en este hito: inicia sesión con las cuentas de prueba, crea un ticket, comprueba 201 y verifica que otro empleado recibe 404 al pedirlo.
+`smoke-ticket-core.ps1` se entrega en este hito: usa cuentas de prueba locales, crea un ticket, comprueba el detalle y verifica que otro empleado recibe 404 al pedirlo.
 
 ## Hito 2 — Flujo de atención e historial
 

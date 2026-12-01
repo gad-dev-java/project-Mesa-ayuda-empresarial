@@ -2,11 +2,16 @@ package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.dto.CreateTicketCommand;
 import dev.gad.helpdesk.ticket.application.dto.TicketCreationResult;
+import dev.gad.helpdesk.ticket.application.dto.TicketDetailView;
+import dev.gad.helpdesk.ticket.application.dto.TicketPageView;
+import dev.gad.helpdesk.ticket.application.dto.TicketSummaryView;
 import dev.gad.helpdesk.ticket.domain.models.Ticket;
 import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.HistoryItemResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketDetailResponse;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketPageResponse;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketSummaryResponse;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
@@ -16,6 +21,29 @@ import java.util.List;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface TicketWebMapper {
     CreateTicketCommand toCommand(CreateTicketRequest request);
+
+    TicketSummaryResponse toSummary(TicketSummaryView summary);
+
+    default TicketPageResponse toPage(TicketPageView page) {
+        return new TicketPageResponse(
+                page.items().stream().map(this::toSummary).toList(),
+                page.page(), page.size(), page.total());
+    }
+
+    default TicketDetailResponse toResponse(TicketDetailView detail) {
+        TicketSummaryView ticket = detail.summary();
+        return new TicketDetailResponse(
+                ticket.id(), ticket.title(), detail.description(), ticket.status(),
+                ticket.priority(), ticket.categoryId(), ticket.requesterId(), ticket.assigneeId(),
+                ticket.createdAt(), ticket.responseDueAt(), ticket.resolutionDueAt(),
+                ticket.firstRespondedAt(), ticket.resolvedAt(), ticket.responseBreached(),
+                ticket.resolutionBreached(), ticket.version(), List.of(), List.of(),
+                detail.history().stream()
+                        .map(history -> new HistoryItemResponse(
+                                history.id(), history.action(), history.actorId(),
+                                history.oldValue(), history.newValue(), history.createdAt()))
+                        .toList());
+    }
 
     default TicketDetailResponse toResponse(TicketCreationResult result) {
         Ticket ticket = result.ticket();

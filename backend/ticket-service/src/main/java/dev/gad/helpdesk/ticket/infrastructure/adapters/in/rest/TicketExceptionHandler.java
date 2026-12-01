@@ -17,11 +17,13 @@ public class TicketExceptionHandler {
     ResponseEntity<ApiErrorResponse> ticketFailure(TicketFailure error) {
         HttpStatus status =
                 switch (error.reason()) {
-                    case INVALID_INPUT, INVALID_IDEMPOTENCY_KEY, INVALID_CATEGORY -> HttpStatus.BAD_REQUEST;
+                    case INVALID_INPUT, INVALID_QUERY, INVALID_IDEMPOTENCY_KEY, INVALID_CATEGORY ->
+                            HttpStatus.BAD_REQUEST;
                     case INVALID_REQUESTER -> HttpStatus.UNAUTHORIZED;
                     case INACTIVE_CATEGORY -> HttpStatus.UNPROCESSABLE_CONTENT;
                     case IDEMPOTENCY_CONFLICT, INCOMPLETE_IDEMPOTENCY -> HttpStatus.CONFLICT;
                     case MISSING_SLA_POLICY -> HttpStatus.SERVICE_UNAVAILABLE;
+                    case NOT_FOUND -> HttpStatus.NOT_FOUND;
                     case FORBIDDEN -> HttpStatus.FORBIDDEN;
                 };
         return ResponseEntity.status(status)

@@ -2,6 +2,7 @@ package dev.gad.helpdesk.ticket.application.exception;
 
 public enum TicketFailureReason {
     INVALID_INPUT,
+    INVALID_QUERY,
     INVALID_IDEMPOTENCY_KEY,
     INVALID_REQUESTER,
     INVALID_CATEGORY,
@@ -9,5 +10,6 @@ public enum TicketFailureReason {
     IDEMPOTENCY_CONFLICT,
     INCOMPLETE_IDEMPOTENCY,
     MISSING_SLA_POLICY,
+    NOT_FOUND,
     FORBIDDEN
 }

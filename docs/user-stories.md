@@ -120,17 +120,17 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] el empleado ve solo los suyos.
-- [ ] el técnico ve los asignados.
-- [ ] el administrador ve todos.
-- [ ] la lista pagina y filtra por estado, prioridad, categoría y texto.
-- [ ] el detalle incluye comentarios visibles, adjuntos e historial.
+- [x] el empleado ve solo los suyos.
+- [x] el técnico ve los asignados.
+- [x] el administrador ve todos.
+- [x] la lista pagina y filtra por estado, prioridad, categoría y texto.
+- [x] el detalle incluye comentarios visibles, adjuntos e historial; comentarios y adjuntos son listas vacías hasta HU-07 y HU-09.
 
 **Casos borde y errores**
 
-- [ ] ticket inexistente devuelve 404.
-- [ ] ticket ajeno devuelve 404 para no revelar su existencia.
-- [ ] parámetros de paginación fuera de rango devuelven 400.
+- [x] ticket inexistente devuelve 404.
+- [x] ticket ajeno devuelve 404 para no revelar su existencia.
+- [x] parámetros de paginación fuera de rango devuelven 400.
 
 **Alcance técnico por capa**
 

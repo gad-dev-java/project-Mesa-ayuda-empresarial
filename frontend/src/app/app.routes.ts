@@ -1,13 +1,17 @@
 import { Routes } from '@angular/router';
-import { roleGuard } from './role.guard';
+import { roleGuard, ticketReaderGuard } from './role.guard';
 import { Home } from './home';
 import { RoleHome } from './role-home';
 import { CategoryAdmin } from './category-admin';
 import { CategoryPicker } from './category-picker';
 import { TicketCreate } from './ticket-create';
+import { TicketList } from './ticket-list';
+import { TicketDetail } from './ticket-detail';
 
 export const routes: Routes = [
   { path: '', component: Home },
+  { path: 'tickets', component: TicketList, canActivate: [ticketReaderGuard] },
+  { path: 'tickets/:ticketId', component: TicketDetail, canActivate: [ticketReaderGuard] },
   {
     path: 'empleado',
     component: RoleHome,

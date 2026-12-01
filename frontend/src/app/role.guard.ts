@@ -10,3 +10,10 @@ export const roleGuard =
       ? true
       : inject(Router).createUrlTree(['/']);
   };
+
+export const ticketReaderGuard: CanActivateFn = () => {
+  const roles = inject(AuthService).session()?.roles ?? [];
+  return roles.some((role) => ['EMPLEADO', 'TECNICO', 'ADMIN'].includes(role))
+    ? true
+    : inject(Router).createUrlTree(['/']);
+};

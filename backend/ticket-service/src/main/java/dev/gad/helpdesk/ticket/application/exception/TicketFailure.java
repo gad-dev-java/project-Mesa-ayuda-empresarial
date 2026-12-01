@@ -16,6 +16,14 @@ public final class TicketFailure extends RuntimeException {
         return new TicketFailure(TicketFailureReason.INVALID_INPUT, "Solicitud de ticket inválida");
     }
 
+    public static TicketFailure invalidQuery() {
+        return new TicketFailure(TicketFailureReason.INVALID_QUERY, "Parámetros de consulta inválidos");
+    }
+
+    public static TicketFailure notFound() {
+        return new TicketFailure(TicketFailureReason.NOT_FOUND, "Ticket no encontrado");
+    }
+
     public static TicketFailure invalidKey() {
         return new TicketFailure(
                 TicketFailureReason.INVALID_IDEMPOTENCY_KEY, "Idempotency-Key inválida");
