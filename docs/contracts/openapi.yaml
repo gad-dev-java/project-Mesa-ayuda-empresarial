@@ -234,6 +234,10 @@ paths:
     post:
       tags: [Tickets]
       summary: Cambia el estado según rol y transición permitida
+      description: >-
+        La transición exige la versión consultada del ticket. Repetir la misma
+        solicitud con la misma Idempotency-Key devuelve la respuesta guardada;
+        una transición inválida o una versión obsoleta devuelve 409.
       operationId: transitionTicket
       parameters:
         - $ref: '#/components/parameters/TicketId'
@@ -244,10 +248,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [newStatus]
+              required: [newStatus, expectedVersion]
               properties:
                 newStatus: { $ref: '#/components/schemas/TicketStatus' }
                 reason: { type: string, maxLength: 500 }
+                expectedVersion: { type: integer, minimum: 0 }
       responses:
         '200':
           description: Ticket actualizado
@@ -677,6 +682,7 @@ components:
         actorId: { type: string, format: uuid }
         oldValue: { type: [string, 'null'] }
         newValue: { type: [string, 'null'] }
+        reason: { type: [string, 'null'], maxLength: 500 }
         createdAt: { type: string, format: date-time }
     SlaPolicy:
       type: object

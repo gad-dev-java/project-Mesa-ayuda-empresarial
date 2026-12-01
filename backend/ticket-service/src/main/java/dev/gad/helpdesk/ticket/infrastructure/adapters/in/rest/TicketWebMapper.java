@@ -3,6 +3,7 @@ package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 import dev.gad.helpdesk.ticket.application.dto.CreateTicketCommand;
 import dev.gad.helpdesk.ticket.application.dto.AssignTicketCommand;
 import dev.gad.helpdesk.ticket.application.dto.Technician;
+import dev.gad.helpdesk.ticket.application.dto.TransitionTicketCommand;
 import dev.gad.helpdesk.ticket.application.dto.TicketCreationResult;
 import dev.gad.helpdesk.ticket.application.dto.TicketDetailView;
 import dev.gad.helpdesk.ticket.application.dto.TicketPageView;
@@ -11,6 +12,7 @@ import dev.gad.helpdesk.ticket.domain.models.Ticket;
 import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.TransitionTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.HistoryItemResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketDetailResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketPageResponse;
@@ -33,6 +35,11 @@ public interface TicketWebMapper {
         return new AssignTicketCommand(ticketId, request.assigneeId(), request.expectedVersion());
     }
 
+    default TransitionTicketCommand toCommand(UUID ticketId, TransitionTicketRequest request) {
+        return new TransitionTicketCommand(
+                ticketId, request.newStatus(), request.reason(), request.expectedVersion());
+    }
+
     TicketSummaryResponse toSummary(TicketSummaryView summary);
 
     default TicketPageResponse toPage(TicketPageView page) {
@@ -52,7 +59,7 @@ public interface TicketWebMapper {
                 detail.history().stream()
                         .map(history -> new HistoryItemResponse(
                                 history.id(), history.action(), history.actorId(),
-                                history.oldValue(), history.newValue(), history.createdAt()))
+                                history.oldValue(), history.newValue(), history.reason(), history.createdAt()))
                         .toList());
     }
 
@@ -85,6 +92,7 @@ public interface TicketWebMapper {
                                 history.actorId(),
                                 history.oldValue(),
                                 history.newValue(),
+                                history.reason(),
                                 history.createdAt())));
     }
 }

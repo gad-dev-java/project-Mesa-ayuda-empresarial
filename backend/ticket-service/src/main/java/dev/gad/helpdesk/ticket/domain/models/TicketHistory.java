@@ -11,6 +11,7 @@ public record TicketHistory(
         String action,
         String oldValue,
         String newValue,
+        String reason,
         Instant createdAt) {
     public static TicketHistory created(Ticket ticket) {
         return new TicketHistory(
@@ -20,6 +21,7 @@ public record TicketHistory(
                 "CREATED",
                 null,
                 ticket.status().name(),
+                null,
                 ticket.createdAt());
     }
 
@@ -29,6 +31,14 @@ public record TicketHistory(
                 UUID.randomUUID(), ticketId, actorId,
                 previousAssigneeId == null ? "ASSIGNED" : "REASSIGNED",
                 previousAssigneeId == null ? null : previousAssigneeId.toString(),
-                assigneeId.toString(), clock.instant());
+                assigneeId.toString(), null, clock.instant());
+    }
+
+    public static TicketHistory statusChanged(
+            UUID ticketId, UUID actorId, TicketStatus from, TicketStatus to,
+            String reason, Instant occurredAt) {
+        return new TicketHistory(
+                UUID.randomUUID(), ticketId, actorId, "STATUS_CHANGED",
+                from.name(), to.name(), reason, occurredAt);
     }
 }

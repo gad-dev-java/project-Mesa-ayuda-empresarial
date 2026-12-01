@@ -35,6 +35,12 @@ public final class TicketFailure extends RuntimeException {
                 "El ticket cambió o su estado no permite la asignación");
     }
 
+    public static TicketFailure transitionConflict() {
+        return new TicketFailure(
+                TicketFailureReason.TRANSITION_CONFLICT,
+                "El ticket cambió durante la transición");
+    }
+
     public static TicketFailure directoryUnavailable() {
         return new TicketFailure(
                 TicketFailureReason.DIRECTORY_UNAVAILABLE, "Directorio de técnicos no disponible");

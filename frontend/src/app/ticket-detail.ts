@@ -4,7 +4,17 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from './auth.service';
-import { TicketApiService, TicketDetail as TicketDetailModel, Technician } from './ticket-api.service';
+import {
+  TicketApiService,
+  TicketDetail as TicketDetailModel,
+  Technician,
+  TicketStatus,
+} from './ticket-api.service';
+
+interface TransitionAction {
+  status: TicketStatus;
+  label: string;
+}
 
 @Component({
   selector: 'app-ticket-detail',
@@ -23,26 +33,78 @@ import { TicketApiService, TicketDetail as TicketDetailModel, Technician } from 
       @if (isAdmin()) {
         <section aria-label="Asignación de técnico">
           <h2>{{ item.assigneeId ? 'Reasignar técnico' : 'Asignar técnico' }}</h2>
-          @if (assignmentError()) { <p role="alert">{{ assignmentError() }}</p> }
-          @if (assignmentSuccess()) { <p role="status">{{ assignmentSuccess() }}</p> }
+          @if (assignmentError()) {
+            <p role="alert">{{ assignmentError() }}</p>
+          }
+          @if (assignmentSuccess()) {
+            <p role="status">{{ assignmentSuccess() }}</p>
+          }
           <label for="technician">Técnico activo</label>
-          <select #selector id="technician" [value]="selectedTechnician()"
-                  (change)="selectedTechnician.set(selector.value)" [disabled]="assigning()">
+          <select
+            #selector
+            id="technician"
+            [value]="selectedTechnician()"
+            (change)="selectedTechnician.set(selector.value)"
+            [disabled]="assigning()"
+          >
             <option value="">Selecciona un técnico</option>
             @for (technician of technicians(); track technician.id) {
               <option [value]="technician.id">{{ technician.displayName }}</option>
             }
           </select>
-          <button type="button" (click)="assign()"
-                  [disabled]="!selectedTechnician() || assigning() || item.status === 'RESOLVED' || item.status === 'CLOSED'">
+          <button
+            type="button"
+            (click)="assign()"
+            [disabled]="
+              !selectedTechnician() ||
+              assigning() ||
+              item.status === 'RESOLVED' ||
+              item.status === 'CLOSED'
+            "
+          >
             {{ assigning() ? 'Guardando…' : 'Guardar asignación' }}
           </button>
         </section>
       }
+      @if (transitionActions(); as actions) {
+        @if (actions.length) {
+          <section aria-label="Cambiar estado del ticket">
+            <h2>Cambiar estado</h2>
+            @if (transitionError()) {
+              <p role="alert">{{ transitionError() }}</p>
+            }
+            @if (transitionSuccess()) {
+              <p role="status">{{ transitionSuccess() }}</p>
+            }
+            <label for="transition-reason">Motivo (opcional)</label>
+            <textarea
+              #reason
+              id="transition-reason"
+              maxlength="500"
+              [value]="transitionReason()"
+              (input)="transitionReason.set(reason.value)"
+            ></textarea>
+            @for (action of actions; track action.status) {
+              <button
+                type="button"
+                (click)="transition(action.status)"
+                [disabled]="transitioning()"
+              >
+                {{ action.label }}
+              </button>
+            }
+          </section>
+        }
+      }
       <h2>Historial</h2>
       <ul>
         @for (entry of item.history; track entry.id) {
-          <li>{{ entry.action }} — {{ entry.createdAt | date: 'medium' }}</li>
+          <li>
+            {{ entry.action }} — {{ entry.createdAt | date: 'medium' }}
+            @if (entry.reason) {
+              · Motivo: {{ entry.reason }}
+            }
+          </li>
         } @empty {
           <li>Sin cambios registrados.</li>
         }
@@ -71,9 +133,45 @@ export class TicketDetail implements OnInit {
   protected readonly assignmentSuccess = signal('');
   protected readonly assigning = signal(false);
   protected readonly selectedTechnician = signal('');
+  protected readonly transitionReason = signal('');
+  protected readonly transitionError = signal('');
+  protected readonly transitionSuccess = signal('');
+  protected readonly transitioning = signal(false);
 
   protected isAdmin(): boolean {
     return this.auth.session()?.roles.includes('ADMIN') ?? false;
+  }
+
+  protected transitionActions(): TransitionAction[] {
+    const item = this.ticket();
+    const session = this.auth.session();
+    if (!item || !session) return [];
+    const requester = session.roles.includes('EMPLEADO') && session.userId === item.requesterId;
+    const staff =
+      session.roles.includes('ADMIN') ||
+      (session.roles.includes('TECNICO') && session.userId === item.assigneeId);
+    if (item.status === 'RESOLVED') {
+      if (requester)
+        return [
+          { status: 'CLOSED', label: 'Cerrar' },
+          { status: 'IN_PROGRESS', label: 'Reabrir' },
+        ];
+      return session.roles.includes('ADMIN') ? [{ status: 'CLOSED', label: 'Cerrar' }] : [];
+    }
+    if (!staff) return [];
+    switch (item.status) {
+      case 'ASSIGNED':
+        return [{ status: 'IN_PROGRESS', label: 'Iniciar atención' }];
+      case 'IN_PROGRESS':
+        return [
+          { status: 'WAITING_FOR_USER', label: 'Esperar respuesta' },
+          { status: 'RESOLVED', label: 'Resolver' },
+        ];
+      case 'WAITING_FOR_USER':
+        return [{ status: 'IN_PROGRESS', label: 'Reanudar' }];
+      default:
+        return [];
+    }
   }
 
   async ngOnInit(): Promise<void> {
@@ -105,20 +203,61 @@ export class TicketDetail implements OnInit {
     this.assignmentSuccess.set('');
     this.assigning.set(true);
     try {
-      const updated = await firstValueFrom(this.api.assign(
-        item.id, this.selectedTechnician(), item.version, crypto.randomUUID(),
-      ));
+      const updated = await firstValueFrom(
+        this.api.assign(item.id, this.selectedTechnician(), item.version, crypto.randomUUID()),
+      );
       this.ticket.set(updated);
       this.assignmentSuccess.set('Asignación guardada.');
     } catch (failure: unknown) {
       const status = failure instanceof HttpErrorResponse ? failure.status : 0;
-      this.assignmentError.set(status === 409
-        ? 'El ticket cambió o ya no permite asignaciones. Recarga la página.'
-        : status === 422
-          ? 'El usuario seleccionado ya no es un técnico activo.'
-          : 'No se pudo guardar la asignación.');
+      this.assignmentError.set(
+        status === 409
+          ? 'El ticket cambió o ya no permite asignaciones. Recarga la página.'
+          : status === 422
+            ? 'El usuario seleccionado ya no es un técnico activo.'
+            : 'No se pudo guardar la asignación.',
+      );
     } finally {
       this.assigning.set(false);
+    }
+  }
+
+  protected async transition(newStatus: TicketStatus): Promise<void> {
+    const item = this.ticket();
+    if (
+      !item ||
+      this.transitioning() ||
+      !this.transitionActions().some((action) => action.status === newStatus)
+    ) {
+      return;
+    }
+    this.transitionError.set('');
+    this.transitionSuccess.set('');
+    this.transitioning.set(true);
+    try {
+      const updated = await firstValueFrom(
+        this.api.transition(
+          item.id,
+          newStatus,
+          this.transitionReason().trim() || null,
+          item.version,
+          crypto.randomUUID(),
+        ),
+      );
+      this.ticket.set(updated);
+      this.transitionReason.set('');
+      this.transitionSuccess.set('Estado actualizado.');
+    } catch (failure: unknown) {
+      const status = failure instanceof HttpErrorResponse ? failure.status : 0;
+      this.transitionError.set(
+        status === 409
+          ? 'El estado del ticket cambió. Recarga la página.'
+          : status === 403
+            ? 'No tienes permiso para cambiar este ticket.'
+            : 'No se pudo cambiar el estado.',
+      );
+    } finally {
+      this.transitioning.set(false);
     }
   }
 }
