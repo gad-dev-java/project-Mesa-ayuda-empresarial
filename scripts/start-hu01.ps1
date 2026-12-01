@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $profile = 'helpdesk-hu01'
 
-foreach ($name in @('HELPDESK_DB_PASSWORD', 'HELPDESK_ADMIN_PASSWORD', 'HELPDESK_DEMO_PASSWORD')) {
+foreach ($name in @('HELPDESK_DB_PASSWORD', 'HELPDESK_ADMIN_PASSWORD', 'HELPDESK_DEMO_PASSWORD', 'HELPDESK_DIRECTORY_CLIENT_SECRET')) {
     if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
         throw "Define $name antes de ejecutar este script."
     }
@@ -29,6 +29,7 @@ try {
         --from-literal="db-password=$env:HELPDESK_DB_PASSWORD" `
         --from-literal="admin-password=$env:HELPDESK_ADMIN_PASSWORD" `
         --from-literal="demo-password=$env:HELPDESK_DEMO_PASSWORD" `
+        --from-literal="directory-client-secret=$env:HELPDESK_DIRECTORY_CLIENT_SECRET" `
         --dry-run=client -o yaml | kubectl --context $profile apply -f -
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el Secret local.' }
 

@@ -80,6 +80,9 @@ spec:
             - { name: TICKET_DB_USERNAME, value: helpdesk }
             - name: TICKET_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: db-password } }
+            - { name: KEYCLOAK_DIRECTORY_URL, value: "http://helpdesk-keycloak:8080" }
+            - name: KEYCLOAK_DIRECTORY_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: directory-client-secret } }
 ---
 apiVersion: v1
 kind: Service

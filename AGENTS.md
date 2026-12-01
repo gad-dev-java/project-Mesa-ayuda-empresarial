@@ -2,7 +2,7 @@
 
 ## Start Here
 
-HU-01 to HU-04 have source code; later stories remain specified in `docs/`. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Review and approve documentation changes before implementing a new scope.
+HU-01 to HU-05 have source code; later stories remain specified in `docs/`. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Review and approve documentation changes before implementing a new scope.
 
 ## Guide by Task
 

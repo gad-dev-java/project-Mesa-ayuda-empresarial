@@ -1,5 +1,6 @@
 package dev.gad.helpdesk.ticket.domain.models;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -20,5 +21,14 @@ public record TicketHistory(
                 null,
                 ticket.status().name(),
                 ticket.createdAt());
+    }
+
+    public static TicketHistory assigned(
+            UUID ticketId, UUID actorId, UUID previousAssigneeId, UUID assigneeId, Clock clock) {
+        return new TicketHistory(
+                UUID.randomUUID(), ticketId, actorId,
+                previousAssigneeId == null ? "ASSIGNED" : "REASSIGNED",
+                previousAssigneeId == null ? null : previousAssigneeId.toString(),
+                assigneeId.toString(), clock.instant());
     }
 }

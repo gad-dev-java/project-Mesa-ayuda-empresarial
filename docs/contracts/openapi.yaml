@@ -103,6 +103,7 @@ paths:
     get:
       tags: [Technicians]
       summary: Lista técnicos activos para asignación (ADMIN)
+      description: Consulta Keycloak en tiempo real; solo devuelve usuarios habilitados con rol TECNICO.
       operationId: listTechnicians
       responses:
         '200':
@@ -114,6 +115,7 @@ paths:
                 items: { $ref: '#/components/schemas/Technician' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/tickets:
     get:
       tags: [Tickets]
@@ -197,6 +199,10 @@ paths:
     post:
       tags: [Tickets]
       summary: Asigna o reasigna un técnico (ADMIN)
+      description: >-
+        expectedVersion debe coincidir con la versión del detalle consultado. NEW pasa a
+        ASSIGNED; reasignar ASSIGNED, IN_PROGRESS o WAITING_FOR_USER conserva el estado.
+        Repetir la misma solicitud y clave devuelve la respuesta guardada con 200.
       operationId: assignTicket
       parameters:
         - $ref: '#/components/parameters/TicketId'
@@ -207,9 +213,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [assigneeId]
+              required: [assigneeId, expectedVersion]
               properties:
                 assigneeId: { type: string, format: uuid }
+                expectedVersion: { type: integer, minimum: 0 }
       responses:
         '200':
           description: Ticket actualizado
@@ -222,6 +229,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/tickets/{ticketId}/transition:
     post:
       tags: [Tickets]

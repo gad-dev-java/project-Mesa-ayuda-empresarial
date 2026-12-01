@@ -9,6 +9,7 @@ Usa los criterios de cada historia en [`user-stories.md`](user-stories.md) y los
 - HU-02 usa PostgreSQL real con Testcontainers para verificar Flyway, unicidad de nombres sin distinguir mayúsculas, permisos HTTP, filtrado de activas y desactivación sin borrado.
 - HU-03 prueba con PostgreSQL la creación atómica de ticket, historial, outbox e idempotencia; incluye reintentos concurrentes, fallo del outbox, snapshot SLA y autorización HTTP.
 - HU-04 comprueba visibilidad por rol en lista y detalle, 404 para ticket ajeno o inexistente, filtros, orden y paginación, parámetros inválidos e historial en PostgreSQL.
+- HU-05 comprueba transiciones de asignación en dominio, lectura de técnicos activos, permisos ADMIN, versión optimista, idempotencia, historial y evento de outbox en PostgreSQL. La publicación Kafka y la notificación se prueban en HU-08.
 - Prueba que un empleado no vea tickets ajenos ni notas internas; comprueba `401`, `403`, `404`, `409` y `422` pertinentes.
 - La prueba E2E recorre empleado → administrador → técnico → empleado. El entorno local debe poder reproducirla sin recursos AWS pagos.
 

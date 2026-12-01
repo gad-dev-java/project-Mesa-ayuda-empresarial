@@ -148,18 +148,18 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] el administrador puede listar técnicos activos desde Keycloak.
-- [ ] asignar `NEW` lo cambia a `ASSIGNED`.
-- [ ] reasignar conserva el estado activo.
-- [ ] se registra actor, técnico anterior y nuevo.
-- [ ] se emite `TicketAssigned` y el técnico recibe una notificación.
+- [x] el administrador puede listar técnicos activos desde Keycloak.
+- [x] asignar `NEW` lo cambia a `ASSIGNED`.
+- [x] reasignar conserva el estado activo.
+- [x] se registra actor, técnico anterior y nuevo.
+- [ ] se emite `TicketAssigned` y el técnico recibe una notificación. HU-05 guarda el evento en el outbox; HU-08 lo publicará y creará la notificación.
 
 **Casos borde y errores**
 
-- [ ] usuario que no sea técnico activo devuelve 422.
-- [ ] ticket `CLOSED` devuelve 409.
-- [ ] una actualización concurrente conflictiva devuelve 409.
-- [ ] un no administrador recibe 403.
+- [x] usuario que no sea técnico activo devuelve 422.
+- [x] ticket `CLOSED` devuelve 409.
+- [x] una actualización concurrente conflictiva devuelve 409.
+- [x] un no administrador recibe 403.
 
 **Alcance técnico por capa**
 

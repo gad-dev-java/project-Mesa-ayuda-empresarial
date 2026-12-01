@@ -36,6 +36,8 @@ spec:
               valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: admin-password } }
             - name: DEMO_USER_PASSWORD
               valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: demo-password } }
+            - name: DIRECTORY_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: directory-client-secret } }
           volumeMounts:
             - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
       volumes:

@@ -174,7 +174,7 @@ backend/
       infrastructure/adapters/out/kafka/   # outbox y publicación futuros
       infrastructure/adapters/out/s3/      # almacenamiento de adjuntos futuro
       infrastructure/adapters/out/redis/   # caché de lectura futura
-      infrastructure/adapters/out/keycloak/ # consulta de técnicos activos futura
+      infrastructure/adapters/out/keycloak/ # consulta de técnicos activos (HU-05)
     src/main/resources/db/migration/
     src/test/
   notification-service/
@@ -208,6 +208,8 @@ HU-01 añade `auth-common` como biblioteca servlet interna de `ticket-service` y
 HU-02 incorpora `CATEGORY` a la base lógica `ticket` mediante Flyway. El gateway enruta la API de categorías; `ticket-service` mantiene la validación, la autorización de ADMIN para escrituras y la persistencia. La desactivación cambia `active` sin borrar la fila, de modo que los futuros tickets conserven su referencia. El despliegue local crea la base `ticket` en la misma instancia PostgreSQL que Keycloak, sin compartir tablas.
 
 HU-04 consulta `TICKET` mediante un puerto de lectura: la lista aplica la visibilidad en SQL antes de contar y paginar; el detalle comprueba `TicketAccessPolicy` y responde 404 tanto para un ID ajeno como para uno inexistente. El orden es `created_at DESC, id DESC`; la búsqueda literal en título y descripción evita que `%` y `_` actúen como comodines. Flyway añade índices para las rutas de lectura habituales. El historial procede de `TICKET_HISTORY`; comentarios y adjuntos permanecen como listas vacías hasta sus HU respectivas, sin anticipar sus tablas ni permisos.
+
+HU-05 usa `ticket-service` para consultar técnicos activos con el cliente de servicio `helpdesk-directory`. Su cuenta en Keycloak tiene solo `realm-management/view-users` y `view-realm`; el cliente solicita el scope opcional `kc-admin-api`, requerido por la API administrativa en Keycloak 26.8.2. El backend filtra usuarios deshabilitados. La asignación verifica `expectedVersion` y actualiza `assignee_id`, estado y versión con un `UPDATE` condicional; historial, respuesta idempotente y `TicketAssigned` en outbox comparten la transacción. La llamada al directorio ocurre durante esa transacción, una decisión sencilla para esta demo que debe revisarse si la latencia del directorio crece. HU-08 publicará el evento y generará la notificación.
 
 ## 5. Modelo de datos
 
