@@ -1,6 +1,6 @@
 # Controladores HTTP
 
-El adaptador REST traduce HTTP a casos de uso; el contrato público es [`contracts/openapi.yaml`](contracts/openapi.yaml).
+El adaptador REST traduce HTTP a puertos de entrada `application/port/in/*UseCase`; sus implementaciones viven en `application/service/`. El contrato público es [`contracts/openapi.yaml`](contracts/openapi.yaml).
 
 - Valida sintaxis, tipos y límites del DTO de entrada; mapea a un comando de aplicación y llama al caso de uso. Deja las reglas de estado, existencia, pertenencia y rol al caso de uso.
 - Coloca cada request y response en su propio archivo bajo `infrastructure/adapters/in/rest/dto/request/` o `infrastructure/adapters/in/rest/dto/response/`. Los comandos internos pertenecen a `application/dto/`; no declares DTO anidados en controladores.

@@ -296,6 +296,12 @@ paths:
     post:
       tags: [Tickets]
       summary: Añade comentario público o nota interna
+      description: >-
+        El cuerpo se recorta en sus extremos; solo se aceptan entre 1 y 5000 caracteres
+        no blancos. La nota interna solo es visible para técnicos y administradores.
+        El primer comentario público de un técnico o administrador fija firstRespondedAt.
+        Una clave de idempotencia repetida con el mismo contenido devuelve el mismo
+        comentario sin duplicar datos; con otro contenido devuelve 409.
       operationId: addComment
       parameters:
         - $ref: '#/components/parameters/TicketId'
@@ -628,6 +634,7 @@ components:
         resolutionBreached: { type: boolean }
         version: { type: integer, minimum: 0 }
     TicketDetail:
+      description: Los empleados nunca reciben comentarios con visibilidad INTERNAL.
       allOf:
         - $ref: '#/components/schemas/TicketSummary'
         - type: object

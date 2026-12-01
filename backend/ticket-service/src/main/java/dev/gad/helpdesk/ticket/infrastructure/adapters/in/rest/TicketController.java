@@ -1,15 +1,18 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.dto.TicketQuery;
-import dev.gad.helpdesk.ticket.application.service.TicketQueryService;
-import dev.gad.helpdesk.ticket.application.service.TicketAssignmentService;
-import dev.gad.helpdesk.ticket.application.service.TicketService;
-import dev.gad.helpdesk.ticket.application.service.TicketTransitionService;
+import dev.gad.helpdesk.ticket.application.port.in.AddTicketCommentUseCase;
+import dev.gad.helpdesk.ticket.application.port.in.AssignTicketUseCase;
+import dev.gad.helpdesk.ticket.application.port.in.CreateTicketUseCase;
+import dev.gad.helpdesk.ticket.application.port.in.QueryTicketsUseCase;
+import dev.gad.helpdesk.ticket.application.port.in.TransitionTicketUseCase;
 import dev.gad.helpdesk.ticket.domain.models.Priority;
 import dev.gad.helpdesk.ticket.domain.models.TicketStatus;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.TransitionTicketRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AddCommentRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.CommentResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketDetailResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketPageResponse;
 
@@ -32,20 +35,32 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/tickets")
 public class TicketController {
-    private final TicketService service;
-    private final TicketQueryService queries;
-    private final TicketAssignmentService assignments;
-    private final TicketTransitionService transitions;
+    private final CreateTicketUseCase service;
+    private final QueryTicketsUseCase queries;
+    private final AssignTicketUseCase assignments;
+    private final TransitionTicketUseCase transitions;
+    private final AddTicketCommentUseCase comments;
     private final TicketWebMapper mapper;
 
-    public TicketController(TicketService service, TicketQueryService queries,
-            TicketAssignmentService assignments, TicketTransitionService transitions,
+    public TicketController(CreateTicketUseCase service, QueryTicketsUseCase queries,
+            AssignTicketUseCase assignments, TransitionTicketUseCase transitions,
+            AddTicketCommentUseCase comments,
             TicketWebMapper mapper) {
         this.service = service;
         this.queries = queries;
         this.assignments = assignments;
         this.transitions = transitions;
+        this.comments = comments;
         this.mapper = mapper;
+    }
+
+    @PostMapping("/{ticketId}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CommentResponse addComment(@PathVariable UUID ticketId,
+            @Valid @RequestBody AddCommentRequest request,
+            @RequestHeader("Idempotency-Key") String key, Authentication authentication) {
+        return mapper.toResponse(comments.add(mapper.toCommand(ticketId, request), key,
+                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
     }
 
     @PostMapping("/{ticketId}/transition")

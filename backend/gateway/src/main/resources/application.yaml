@@ -23,7 +23,7 @@ spring:
             - id: tickets
               uri: ${TICKET_SERVICE_URI:http://localhost:8082}
               predicates:
-                - Path=/api/v1/tickets,/api/v1/tickets/*,/api/v1/tickets/*/assign,/api/v1/tickets/*/transition
+                - Path=/api/v1/tickets,/api/v1/tickets/*,/api/v1/tickets/*/assign,/api/v1/tickets/*/transition,/api/v1/tickets/*/comments
             - id: technicians
               uri: ${TICKET_SERVICE_URI:http://localhost:8082}
               predicates:

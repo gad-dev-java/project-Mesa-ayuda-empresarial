@@ -5,6 +5,7 @@ import dev.gad.helpdesk.ticket.application.dto.IdempotencyReservation;
 import dev.gad.helpdesk.ticket.application.dto.TicketCreatedEvent;
 import dev.gad.helpdesk.ticket.application.dto.TicketCreationResult;
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
+import dev.gad.helpdesk.ticket.application.port.in.CreateTicketUseCase;
 import dev.gad.helpdesk.ticket.application.port.out.CategoryStorePort;
 import dev.gad.helpdesk.ticket.application.port.out.SlaPolicyPort;
 import dev.gad.helpdesk.ticket.application.port.out.TicketCreationPort;
@@ -26,7 +27,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
-public class TicketService {
+public class TicketService implements CreateTicketUseCase {
     private final CategoryStorePort categories;
     private final SlaPolicyPort policies;
     private final TicketCreationPort tickets;
@@ -44,6 +45,7 @@ public class TicketService {
     }
 
     @Transactional
+    @Override
     public TicketCreationResult create(
             CreateTicketCommand command, String key, UUID requesterId, Set<String> roles) {
         if (!roles.contains("EMPLEADO")) {

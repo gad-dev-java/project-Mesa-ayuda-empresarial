@@ -110,9 +110,56 @@ interface TransitionAction {
         }
       </ul>
       <h2>Comentarios</h2>
-      <p>
-        {{ item.comments.length ? item.comments.length + ' comentario(s)' : 'Sin comentarios.' }}
-      </p>
+      <ul>
+        @for (comment of item.comments; track comment.id) {
+          <li>
+            <strong>{{ comment.visibility === 'INTERNAL' ? 'Nota interna' : 'Comentario' }}</strong>
+            · {{ comment.createdAt | date: 'medium' }} · {{ comment.body }}
+          </li>
+        } @empty {
+          <li>Sin comentarios.</li>
+        }
+      </ul>
+      @if (item.status !== 'CLOSED' && canComment()) {
+        <section aria-label="Escribir comentario">
+          <h3>Escribir comentario</h3>
+          @if (commentError()) {
+            <p role="alert">{{ commentError() }}</p>
+          }
+          @if (commentSuccess()) {
+            <p role="status">{{ commentSuccess() }}</p>
+          }
+          <label for="comment-body">Mensaje</label>
+          <textarea
+            #commentInput
+            id="comment-body"
+            maxlength="5000"
+            [value]="commentBody()"
+            (input)="commentBody.set(commentInput.value)"
+          ></textarea>
+          @if (canWriteInternal()) {
+            <label for="comment-visibility">Visibilidad</label>
+            <select
+              #visibilityInput
+              id="comment-visibility"
+              [value]="commentVisibility()"
+              (change)="
+                commentVisibility.set(visibilityInput.value === 'INTERNAL' ? 'INTERNAL' : 'PUBLIC')
+              "
+            >
+              <option value="PUBLIC">Público</option>
+              <option value="INTERNAL">Nota interna</option>
+            </select>
+          }
+          <button
+            type="button"
+            (click)="addComment()"
+            [disabled]="commentSaving() || !commentBody().trim()"
+          >
+            {{ commentSaving() ? 'Guardando…' : 'Publicar comentario' }}
+          </button>
+        </section>
+      }
       <h2>Adjuntos</h2>
       <p>
         {{ item.attachments.length ? item.attachments.length + ' adjunto(s)' : 'Sin adjuntos.' }}
@@ -126,6 +173,11 @@ export class TicketDetail implements OnInit {
   private readonly api = inject(TicketApiService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+  protected readonly commentBody = signal('');
+  protected readonly commentVisibility = signal<'PUBLIC' | 'INTERNAL'>('PUBLIC');
+  protected readonly commentSaving = signal(false);
+  protected readonly commentError = signal('');
+  protected readonly commentSuccess = signal('');
   protected readonly ticket = signal<TicketDetailModel | null>(null);
   protected readonly error = signal('');
   protected readonly technicians = signal<Technician[]>([]);
@@ -258,6 +310,61 @@ export class TicketDetail implements OnInit {
       );
     } finally {
       this.transitioning.set(false);
+    }
+  }
+
+  protected canWriteInternal(): boolean {
+    const item = this.ticket();
+    const session = this.auth.session();
+    if (!item || !session) return false;
+    return (
+      session.roles.includes('ADMIN') ||
+      (session.roles.includes('TECNICO') && session.userId === item.assigneeId)
+    );
+  }
+
+  protected canComment(): boolean {
+    const item = this.ticket();
+    const session = this.auth.session();
+    if (!item || !session) return false;
+    return (
+      this.canWriteInternal() ||
+      (session.roles.includes('EMPLEADO') && session.userId === item.requesterId)
+    );
+  }
+
+  protected async addComment(): Promise<void> {
+    const item = this.ticket();
+    const body = this.commentBody().trim();
+    if (
+      !item ||
+      !this.canComment() ||
+      item.status === 'CLOSED' ||
+      !body ||
+      body.length > 5000 ||
+      this.commentSaving()
+    )
+      return;
+    this.commentError.set('');
+    this.commentSuccess.set('');
+    this.commentSaving.set(true);
+    try {
+      const visibility = this.canWriteInternal() ? this.commentVisibility() : 'PUBLIC';
+      await firstValueFrom(this.api.addComment(item.id, body, visibility, crypto.randomUUID()));
+      this.ticket.set(await firstValueFrom(this.api.get(item.id)));
+      this.commentBody.set('');
+      this.commentSuccess.set('Comentario guardado.');
+    } catch (failure: unknown) {
+      const status = failure instanceof HttpErrorResponse ? failure.status : 0;
+      this.commentError.set(
+        status === 409
+          ? 'El ticket está cerrado o la solicitud ya se usó.'
+          : status === 403
+            ? 'No tienes permiso para esta nota.'
+            : 'No se pudo guardar el comentario.',
+      );
+    } finally {
+      this.commentSaving.set(false);
     }
   }
 }

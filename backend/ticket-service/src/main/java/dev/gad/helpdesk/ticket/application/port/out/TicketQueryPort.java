@@ -11,5 +11,5 @@ import java.util.UUID;
 public interface TicketQueryPort {
     TicketPageView findPage(TicketQuery query, UUID actorId, Set<String> roles);
 
-    Optional<TicketDetailView> findById(UUID ticketId);
+    Optional<TicketDetailView> findById(UUID ticketId, boolean includeInternal);
 }

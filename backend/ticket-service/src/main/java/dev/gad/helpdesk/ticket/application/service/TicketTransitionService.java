@@ -7,6 +7,7 @@ import dev.gad.helpdesk.ticket.application.dto.TransitionTicketCommand;
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
 import dev.gad.helpdesk.ticket.application.policy.TicketAccessPolicy;
 import dev.gad.helpdesk.ticket.application.policy.TicketTransitionPolicy;
+import dev.gad.helpdesk.ticket.application.port.in.TransitionTicketUseCase;
 import dev.gad.helpdesk.ticket.application.port.out.TicketQueryPort;
 import dev.gad.helpdesk.ticket.application.port.out.TicketTransitionPort;
 import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
@@ -27,7 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
-public class TicketTransitionService {
+public class TicketTransitionService implements TransitionTicketUseCase {
     private final TicketTransitionPort transitions;
     private final TicketQueryPort queries;
     private final Clock clock;
@@ -42,6 +43,7 @@ public class TicketTransitionService {
     }
 
     @Transactional
+    @Override
     public TicketDetailView transition(
             TransitionTicketCommand command, String key, UUID actorId, Set<String> roles) {
         if (command.ticketId() == null || command.newStatus() == null
@@ -86,7 +88,9 @@ public class TicketTransitionService {
         TicketStatusChangedEvent event = TicketStatusChangedEvent.from(
                 before, after, actorId, occurredAt);
         transitions.save(before, after, history, event);
-        TicketDetailView result = queries.findById(before.id()).orElseThrow(TicketFailure::notFound);
+        TicketDetailView result = queries.findById(before.id(), roles.contains("ADMIN")
+                || roles.contains("TECNICO") && actorId.equals(before.assigneeId()))
+                .orElseThrow(TicketFailure::notFound);
         transitions.complete(actorId, key, result);
         return result;
     }

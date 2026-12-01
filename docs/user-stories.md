@@ -206,22 +206,22 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] solicitante y técnico asignado pueden añadir comentarios públicos.
-- [ ] técnico y administrador pueden añadir notas internas.
-- [ ] el solicitante nunca recibe notas internas en la API.
-- [ ] el primer comentario público del equipo registra `first_responded_at` una sola vez.
+- [x] solicitante y técnico asignado pueden añadir comentarios públicos.
+- [x] técnico y administrador pueden añadir notas internas.
+- [x] el solicitante nunca recibe notas internas en la API.
+- [x] el primer comentario público del equipo registra `first_responded_at` una sola vez.
 
 **Casos borde y errores**
 
-- [ ] comentario vacío o demasiado largo devuelve 400.
-- [ ] el solicitante no puede crear notas internas (403).
-- [ ] comentar en `CLOSED` devuelve 409.
-- [ ] comentarios repetidos con la misma clave de idempotencia no se duplican.
+- [x] comentario vacío o demasiado largo devuelve 400.
+- [x] el solicitante no puede crear notas internas (403).
+- [x] comentar en `CLOSED` devuelve 409.
+- [x] comentarios repetidos con la misma clave de idempotencia no se duplican.
 
 **Alcance técnico por capa**
 
 - **Infra/Cloud (Keycloak, Kafka, S3, Lambda, Redis):** Usar Kafka existente para `PublicCommentAdded` al activar HU-08; sin recurso nuevo.
-- **BD/Migraciones (Flyway):** Migrar `COMMENT`; usar `first_responded_at`, idempotencia y outbox del esquema de tickets.
+- **BD/Migraciones (Flyway):** Migrar `ticket_comment` en V5 (evita la palabra reservada SQL `COMMENT`); usar `first_responded_at`, idempotencia y outbox del esquema de tickets.
 - **Contratos (OpenAPI/AsyncAPI):** POST `/api/v1/tickets/{ticketId}/comments` y evento `PublicCommentAdded` solo para comentario público.
 - **Backend (Spring Boot):** Crear caso de uso de comentarios/notas, visibilidad por rol y primera respuesta única.
 - **Frontend (Angular):** Mostrar conversación y editor público o interno según rol; ocultar notas internas a empleados.
