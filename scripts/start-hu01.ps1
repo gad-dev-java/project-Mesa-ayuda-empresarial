@@ -40,7 +40,7 @@ try {
 
     kubectl --context $profile apply -k .\infra\local
     if ($LASTEXITCODE -ne 0) { throw 'Falló la aplicación de manifiestos.' }
-    foreach ($deployment in @('helpdesk-postgres', 'helpdesk-keycloak', 'helpdesk-ticket', 'helpdesk-notification', 'helpdesk-gateway')) {
+    foreach ($deployment in @('helpdesk-postgres', 'helpdesk-keycloak', 'helpdesk-kafka', 'helpdesk-ticket', 'helpdesk-notification', 'helpdesk-gateway')) {
         kubectl --context $profile rollout status "deployment/$deployment" --timeout=300s
         if ($LASTEXITCODE -ne 0) { throw "No inició $deployment." }
     }

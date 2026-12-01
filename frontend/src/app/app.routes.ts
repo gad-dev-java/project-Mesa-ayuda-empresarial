@@ -7,11 +7,13 @@ import { CategoryPicker } from './category-picker';
 import { TicketCreate } from './ticket-create';
 import { TicketList } from './ticket-list';
 import { TicketDetail } from './ticket-detail';
+import { NotificationInbox } from './notification-inbox';
 
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'tickets', component: TicketList, canActivate: [ticketReaderGuard] },
   { path: 'tickets/:ticketId', component: TicketDetail, canActivate: [ticketReaderGuard] },
+  { path: 'notifications', component: NotificationInbox, canActivate: [ticketReaderGuard] },
   {
     path: 'empleado',
     component: RoleHome,

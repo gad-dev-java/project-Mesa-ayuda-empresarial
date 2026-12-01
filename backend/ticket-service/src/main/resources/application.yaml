@@ -1,6 +1,14 @@
 server:
   port: 8082
 spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        acks: all
+        enable.idempotence: true
   datasource:
     url: ${TICKET_DB_URL:jdbc:postgresql://localhost:5432/ticket}
     username: ${TICKET_DB_USERNAME:helpdesk}
@@ -16,6 +24,9 @@ spring:
           issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/helpdesk}
           jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/helpdesk/protocol/openid-connect/certs}
 helpdesk:
+  outbox:
+    enabled: ${OUTBOX_ENABLED:false}
+    fixed-delay-ms: ${OUTBOX_FIXED_DELAY_MS:2000}
   directory:
     url: ${KEYCLOAK_DIRECTORY_URL:http://localhost:8081}
     realm: helpdesk

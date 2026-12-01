@@ -3,6 +3,7 @@
   @if (auth.session(); as session) {
     <nav aria-label="Navegación por rol">
       <a routerLink="/tickets" routerLinkActive="active">Tickets</a>
+      <a routerLink="/notifications" routerLinkActive="active">Notificaciones</a>
       @if (session.roles.includes('EMPLEADO')) {
         <a routerLink="/empleado" routerLinkActive="active">Empleado</a>
         <a routerLink="/empleado/categorias" routerLinkActive="active">Categorías</a>

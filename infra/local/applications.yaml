@@ -26,6 +26,7 @@ spec:
             - { name: OIDC_ISSUER_URI, value: "http://localhost:8081/realms/helpdesk" }
             - { name: OIDC_JWK_SET_URI, value: "http://helpdesk-keycloak:8080/realms/helpdesk/protocol/openid-connect/certs" }
             - { name: TICKET_SERVICE_URI, value: "http://helpdesk-ticket:8082" }
+            - { name: NOTIFICATION_SERVICE_URI, value: "http://helpdesk-notification:8083" }
 ---
 apiVersion: v1
 kind: Service
@@ -81,6 +82,8 @@ spec:
             - name: TICKET_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: db-password } }
             - { name: KEYCLOAK_DIRECTORY_URL, value: "http://helpdesk-keycloak:8080" }
+            - { name: KAFKA_BOOTSTRAP_SERVERS, value: "helpdesk-kafka:9092" }
+            - { name: OUTBOX_ENABLED, value: "true" }
             - name: KEYCLOAK_DIRECTORY_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: directory-client-secret } }
 ---
@@ -105,6 +108,20 @@ spec:
     metadata:
       labels: { app: helpdesk-notification }
     spec:
+      initContainers:
+        - name: create-notification-database
+          image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+          command: ["sh", "-ec"]
+          args:
+            - |
+              until pg_isready -h helpdesk-postgres -U helpdesk -d keycloak; do sleep 2; done
+              exists=$(psql -h helpdesk-postgres -U helpdesk -d keycloak -Atqc "SELECT 1 FROM pg_database WHERE datname = 'notification'")
+              if [ "$exists" != "1" ]; then
+                createdb -h helpdesk-postgres -U helpdesk notification
+              fi
+          env:
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: db-password } }
       containers:
         - name: notification
           image: helpdesk-notification:hu01
@@ -119,6 +136,11 @@ spec:
           env:
             - { name: OIDC_ISSUER_URI, value: "http://localhost:8081/realms/helpdesk" }
             - { name: OIDC_JWK_SET_URI, value: "http://helpdesk-keycloak:8080/realms/helpdesk/protocol/openid-connect/certs" }
+            - { name: NOTIFICATION_DB_URL, value: "jdbc:postgresql://helpdesk-postgres:5432/notification" }
+            - { name: NOTIFICATION_DB_USERNAME, value: helpdesk }
+            - name: NOTIFICATION_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: db-password } }
+            - { name: KAFKA_BOOTSTRAP_SERVERS, value: "helpdesk-kafka:9092" }
 ---
 apiVersion: v1
 kind: Service
