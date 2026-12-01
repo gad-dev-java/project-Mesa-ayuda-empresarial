@@ -46,6 +46,12 @@ export interface TicketDetail extends TicketSummary {
   comments: unknown[];
   attachments: unknown[];
   history: TicketHistoryItem[];
+  version: number;
+}
+
+export interface Technician {
+  id: string;
+  displayName: string;
 }
 
 export interface TicketPage {
@@ -89,5 +95,17 @@ export class TicketApiService {
 
   get(id: string) {
     return this.http.get<TicketDetail>(`${this.url}/${encodeURIComponent(id)}`);
+  }
+
+  technicians() {
+    return this.http.get<Technician[]>('http://localhost:8080/api/v1/technicians');
+  }
+
+  assign(id: string, assigneeId: string, expectedVersion: number, idempotencyKey: string) {
+    return this.http.post<TicketDetail>(
+      `${this.url}/${encodeURIComponent(id)}/assign`,
+      { assigneeId, expectedVersion },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
   }
 }

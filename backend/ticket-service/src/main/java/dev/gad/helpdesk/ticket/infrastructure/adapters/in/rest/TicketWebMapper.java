@@ -1,6 +1,8 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.dto.CreateTicketCommand;
+import dev.gad.helpdesk.ticket.application.dto.AssignTicketCommand;
+import dev.gad.helpdesk.ticket.application.dto.Technician;
 import dev.gad.helpdesk.ticket.application.dto.TicketCreationResult;
 import dev.gad.helpdesk.ticket.application.dto.TicketDetailView;
 import dev.gad.helpdesk.ticket.application.dto.TicketPageView;
@@ -8,19 +10,28 @@ import dev.gad.helpdesk.ticket.application.dto.TicketSummaryView;
 import dev.gad.helpdesk.ticket.domain.models.Ticket;
 import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.HistoryItemResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketDetailResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketPageResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketSummaryResponse;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TechnicianResponse;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
 
 import java.util.List;
+import java.util.UUID;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface TicketWebMapper {
     CreateTicketCommand toCommand(CreateTicketRequest request);
+
+    TechnicianResponse toResponse(Technician technician);
+
+    default AssignTicketCommand toCommand(UUID ticketId, AssignTicketRequest request) {
+        return new AssignTicketCommand(ticketId, request.assigneeId(), request.expectedVersion());
+    }
 
     TicketSummaryResponse toSummary(TicketSummaryView summary);
 

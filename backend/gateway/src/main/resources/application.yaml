@@ -23,7 +23,11 @@ spring:
             - id: tickets
               uri: ${TICKET_SERVICE_URI:http://localhost:8082}
               predicates:
-                - Path=/api/v1/tickets,/api/v1/tickets/*
+                - Path=/api/v1/tickets,/api/v1/tickets/*,/api/v1/tickets/*/assign
+            - id: technicians
+              uri: ${TICKET_SERVICE_URI:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/technicians
 logging:
   level:
     org.springframework.security: INFO

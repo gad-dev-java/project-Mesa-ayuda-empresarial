@@ -24,6 +24,22 @@ public final class TicketFailure extends RuntimeException {
         return new TicketFailure(TicketFailureReason.NOT_FOUND, "Ticket no encontrado");
     }
 
+    public static TicketFailure invalidTechnician() {
+        return new TicketFailure(
+                TicketFailureReason.INVALID_TECHNICIAN, "El usuario no es un técnico activo");
+    }
+
+    public static TicketFailure assignmentConflict() {
+        return new TicketFailure(
+                TicketFailureReason.ASSIGNMENT_CONFLICT,
+                "El ticket cambió o su estado no permite la asignación");
+    }
+
+    public static TicketFailure directoryUnavailable() {
+        return new TicketFailure(
+                TicketFailureReason.DIRECTORY_UNAVAILABLE, "Directorio de técnicos no disponible");
+    }
+
     public static TicketFailure invalidKey() {
         return new TicketFailure(
                 TicketFailureReason.INVALID_IDEMPOTENCY_KEY, "Idempotency-Key inválida");

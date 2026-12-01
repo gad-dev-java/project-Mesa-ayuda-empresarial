@@ -15,3 +15,9 @@ spring:
         jwt:
           issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/helpdesk}
           jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/helpdesk/protocol/openid-connect/certs}
+helpdesk:
+  directory:
+    url: ${KEYCLOAK_DIRECTORY_URL:http://localhost:8081}
+    realm: helpdesk
+    client-id: helpdesk-directory
+    client-secret: ${KEYCLOAK_DIRECTORY_CLIENT_SECRET:}

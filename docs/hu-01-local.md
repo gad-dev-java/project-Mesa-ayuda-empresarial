@@ -9,6 +9,7 @@ minikube start -p helpdesk-hu01 --driver=docker --memory=6144 --cpus=4 --kuberne
 $env:HELPDESK_DB_PASSWORD = '<clave-local-db>'
 $env:HELPDESK_ADMIN_PASSWORD = '<clave-local-admin>'
 $env:HELPDESK_DEMO_PASSWORD = '<clave-local-usuarios>'
+$env:HELPDESK_DIRECTORY_CLIENT_SECRET = '<clave-local-directorio>'
 .\scripts\start-hu01.ps1
 ```
 

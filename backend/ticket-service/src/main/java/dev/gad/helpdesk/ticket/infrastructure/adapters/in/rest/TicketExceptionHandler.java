@@ -2,6 +2,7 @@ package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketException;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidAssignmentException;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.ApiErrorResponse;
 
 import org.springframework.http.HttpStatus;
@@ -20,9 +21,10 @@ public class TicketExceptionHandler {
                     case INVALID_INPUT, INVALID_QUERY, INVALID_IDEMPOTENCY_KEY, INVALID_CATEGORY ->
                             HttpStatus.BAD_REQUEST;
                     case INVALID_REQUESTER -> HttpStatus.UNAUTHORIZED;
-                    case INACTIVE_CATEGORY -> HttpStatus.UNPROCESSABLE_CONTENT;
-                    case IDEMPOTENCY_CONFLICT, INCOMPLETE_IDEMPOTENCY -> HttpStatus.CONFLICT;
-                    case MISSING_SLA_POLICY -> HttpStatus.SERVICE_UNAVAILABLE;
+                    case INACTIVE_CATEGORY, INVALID_TECHNICIAN -> HttpStatus.UNPROCESSABLE_CONTENT;
+                    case IDEMPOTENCY_CONFLICT, INCOMPLETE_IDEMPOTENCY, ASSIGNMENT_CONFLICT ->
+                            HttpStatus.CONFLICT;
+                    case MISSING_SLA_POLICY, DIRECTORY_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
                     case NOT_FOUND -> HttpStatus.NOT_FOUND;
                     case FORBIDDEN -> HttpStatus.FORBIDDEN;
                 };
@@ -36,5 +38,11 @@ public class TicketExceptionHandler {
     ResponseEntity<ApiErrorResponse> invalidTicket(InvalidTicketException error) {
         return ResponseEntity.badRequest()
                 .body(new ApiErrorResponse("INVALID_TICKET", error.getMessage(), Instant.now()));
+    }
+
+    @ExceptionHandler(InvalidAssignmentException.class)
+    ResponseEntity<ApiErrorResponse> invalidAssignment(InvalidAssignmentException error) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiErrorResponse("ASSIGNMENT_CONFLICT", error.getMessage(), Instant.now()));
     }
 }

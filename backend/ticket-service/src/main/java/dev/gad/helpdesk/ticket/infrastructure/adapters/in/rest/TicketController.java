@@ -1,12 +1,13 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
-import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
 import dev.gad.helpdesk.ticket.application.dto.TicketQuery;
 import dev.gad.helpdesk.ticket.application.service.TicketQueryService;
+import dev.gad.helpdesk.ticket.application.service.TicketAssignmentService;
 import dev.gad.helpdesk.ticket.application.service.TicketService;
 import dev.gad.helpdesk.ticket.domain.models.Priority;
 import dev.gad.helpdesk.ticket.domain.models.TicketStatus;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketDetailResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketPageResponse;
 
@@ -14,8 +15,6 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,22 +25,32 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/tickets")
 public class TicketController {
     private final TicketService service;
     private final TicketQueryService queries;
+    private final TicketAssignmentService assignments;
     private final TicketWebMapper mapper;
 
-    public TicketController(TicketService service, TicketQueryService queries, TicketWebMapper mapper) {
+    public TicketController(TicketService service, TicketQueryService queries, TicketAssignmentService assignments, TicketWebMapper mapper) {
         this.service = service;
         this.queries = queries;
+        this.assignments = assignments;
         this.mapper = mapper;
+    }
+
+    @PostMapping("/{ticketId}/assign")
+    public TicketDetailResponse assign(
+            @PathVariable UUID ticketId,
+            @Valid @RequestBody AssignTicketRequest request,
+            @RequestHeader("Idempotency-Key") String key,
+            Authentication authentication) {
+        return mapper.toResponse(assignments.assign(
+                mapper.toCommand(ticketId, request), key,
+                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
     }
 
     @GetMapping
@@ -55,13 +64,13 @@ public class TicketController {
             Authentication authentication) {
         return mapper.toPage(queries.list(
                 new TicketQuery(status, priority, categoryId, q, page, size),
-                requesterId(authentication), roles(authentication)));
+                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
     }
 
     @GetMapping("/{ticketId}")
     public TicketDetailResponse get(@PathVariable UUID ticketId, Authentication authentication) {
         return mapper.toResponse(
-                queries.get(ticketId, requesterId(authentication), roles(authentication)));
+                queries.get(ticketId, JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
     }
 
     @PostMapping
@@ -73,24 +82,6 @@ public class TicketController {
         return mapper.toResponse(
                 service.create(
                         mapper.toCommand(request), key,
-                        requesterId(authentication), roles(authentication)));
-    }
-
-    private static UUID requesterId(Authentication authentication) {
-        try {
-            return UUID.fromString(
-                    Objects.requireNonNull(((JwtAuthenticationToken) authentication).getToken().getSubject()));
-        } catch (IllegalArgumentException | ClassCastException error) {
-            throw TicketFailure.invalidRequester();
-        }
-    }
-
-    private static Set<String> roles(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                        .map(GrantedAuthority::getAuthority)
-                        .filter(Objects::nonNull)
-                        .filter(authority -> authority.startsWith("ROLE_"))
-                        .map(authority -> authority.substring(5))
-                        .collect(Collectors.toUnmodifiableSet());
+                        JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
     }
 }
