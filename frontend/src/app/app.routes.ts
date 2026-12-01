@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { roleGuard } from './role.guard';
 import { Home } from './home';
 import { RoleHome } from './role-home';
+import { CategoryAdmin } from './category-admin';
+import { CategoryPicker } from './category-picker';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -10,6 +12,11 @@ export const routes: Routes = [
     component: RoleHome,
     canActivate: [roleGuard('EMPLEADO')],
     data: { label: 'Empleado' },
+  },
+  {
+    path: 'empleado/categorias',
+    component: CategoryPicker,
+    canActivate: [roleGuard('EMPLEADO')],
   },
   {
     path: 'tecnico',
@@ -22,6 +29,11 @@ export const routes: Routes = [
     component: RoleHome,
     canActivate: [roleGuard('ADMIN')],
     data: { label: 'Administración' },
+  },
+  {
+    path: 'admin/categorias',
+    component: CategoryAdmin,
+    canActivate: [roleGuard('ADMIN')],
   },
   { path: '**', redirectTo: '' },
 ];

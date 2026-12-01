@@ -31,27 +31,66 @@ import java.util.Map;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
 class GatewaySecurityIT {
+    private static final String CATEGORY_ID = "00000000-0000-0000-0000-000000000001";
+
     private static final DisposableServer DOWNSTREAM =
             HttpServer.create()
                     .host("127.0.0.1")
                     .port(0)
                     .route(routes ->
                             routes.get(
-                                    "/api/v1/session",
-                                    (request, response) -> {
-                                        if (!"Bearer employee"
-                                                .equals(
-                                                        request.requestHeaders()
-                                                                .get(HttpHeaders.AUTHORIZATION))) {
-                                            return response.status(401).send();
-                                        }
-                                        return response.header(
-                                                        HttpHeaders.CONTENT_TYPE,
-                                                        "application/json")
-                                                .sendString(
-                                                        Mono.just(
-                                                                "{\"userId\":\"user-1\",\"roles\":[\"EMPLEADO\"]}"));
-                                    }))
+                                            "/api/v1/session",
+                                            (request, response) -> {
+                                                if (!"Bearer employee"
+                                                        .equals(
+                                                                request.requestHeaders()
+                                                                        .get(
+                                                                                HttpHeaders
+                                                                                        .AUTHORIZATION))) {
+                                                    return response.status(401).send();
+                                                }
+                                                return response.header(
+                                                                HttpHeaders.CONTENT_TYPE,
+                                                                "application/json")
+                                                        .sendString(
+                                                                Mono.just(
+                                                                        "{\"userId\":\"user-1\",\"roles\":[\"EMPLEADO\"]}"));
+                                            })
+                                    .get(
+                                            "/api/v1/categories",
+                                            (request, response) ->
+                                                    response.header(
+                                                                    HttpHeaders.CONTENT_TYPE,
+                                                                    "application/json")
+                                                            .sendString(Mono.just("[]")))
+                                    .post(
+                                            "/api/v1/categories",
+                                            (request, response) ->
+                                                    response.status(201)
+                                                            .header(
+                                                                    HttpHeaders.CONTENT_TYPE,
+                                                                    "application/json")
+                                                            .sendString(
+                                                                    Mono.just(
+                                                                            "{\"id\":\""
+                                                                                    + CATEGORY_ID
+                                                                                    + "\",\"name\":\"Hardware\",\"active\":true}")))
+                                    .route(
+                                            request ->
+                                                    request.method().name().equals("PATCH")
+                                                            && request.uri()
+                                                                    .equals(
+                                                                            "/api/v1/categories/"
+                                                                                    + CATEGORY_ID),
+                                            (request, response) ->
+                                                    response.header(
+                                                                    HttpHeaders.CONTENT_TYPE,
+                                                                    "application/json")
+                                                            .sendString(
+                                                                    Mono.just(
+                                                                            "{\"id\":\""
+                                                                                    + CATEGORY_ID
+                                                                                    + "\",\"name\":\"Hardware\",\"active\":false}"))))
                     .bindNow();
 
     @DynamicPropertySource
@@ -146,6 +185,47 @@ class GatewaySecurityIT {
                 .header(HttpHeaders.ORIGIN, "http://localhost:4200")
                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200");
+    }
+
+    @Test
+    void routesCategoryReadsAndWrites() {
+        client.get()
+                .uri("/api/v1/categories")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .exchange()
+                .expectStatus()
+                .isOk();
+        client.post()
+                .uri("/api/v1/categories")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .bodyValue("{\"name\":\"Hardware\"}")
+                .exchange()
+                .expectStatus()
+                .isCreated();
+        client.patch()
+                .uri("/api/v1/categories/" + CATEGORY_ID)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .bodyValue("{\"active\":false}")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.active")
+                .isEqualTo(false);
+    }
+
+    @Test
+    void allowsCategoryWritePreflight() {
+        client.options()
+                .uri("/api/v1/categories")
+                .header(HttpHeaders.ORIGIN, "http://localhost:4200")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization, content-type")
                 .exchange()
                 .expectStatus()
                 .isOk()

@@ -1,4 +1,6 @@
-package dev.gad.helpdesk.ticket.adapter.in.web;
+package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
+
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.SessionResponse;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -16,13 +18,12 @@ public class SessionController {
         JwtAuthenticationToken token = (JwtAuthenticationToken) authentication;
         List<String> roles =
                 token.getAuthorities().stream()
-                        .map(GrantedAuthority::getAuthority).filter(Objects::nonNull)
+                        .map(GrantedAuthority::getAuthority)
+                        .filter(Objects::nonNull)
                         .filter(role -> role.startsWith("ROLE_"))
                         .map(role -> role.substring(5))
                         .sorted()
                         .toList();
         return new SessionResponse(token.getToken().getSubject(), roles);
     }
-
-    public record SessionResponse(String userId, List<String> roles) {}
 }

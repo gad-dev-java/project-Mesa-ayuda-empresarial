@@ -16,6 +16,10 @@ spring:
               uri: ${TICKET_SERVICE_URI:http://localhost:8082}
               predicates:
                 - Path=/api/v1/session
+            - id: categories
+              uri: ${TICKET_SERVICE_URI:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/categories,/api/v1/categories/*
 logging:
   level:
     org.springframework.security: INFO

@@ -3,6 +3,7 @@
 El adaptador REST traduce HTTP a casos de uso; el contrato público es [`contracts/openapi.yaml`](contracts/openapi.yaml).
 
 - Valida sintaxis, tipos y límites del DTO de entrada; mapea a un comando de aplicación y llama al caso de uso. Deja las reglas de estado, existencia, pertenencia y rol al caso de uso.
+- Coloca cada request y response en su propio archivo bajo `infrastructure/adapters/in/rest/dto/request/` o `infrastructure/adapters/in/rest/dto/response/`. Los comandos internos pertenecen a `application/dto/`; no declares DTO anidados en controladores.
 - Mantén separados el mapeo de entrada, la llamada al caso de uso y el mapeo de salida para poder inspeccionar cada paso. Nunca devuelvas entidades JPA ni modelos internos.
 - Usa los métodos, rutas, parámetros, paginación y códigos de estado de OpenAPI: por ejemplo, `201` al crear un ticket. No inventes un envoltorio genérico para listas si el contrato define otro formato.
 - El backend toma la identidad del JWT validado. Angular solo oculta acciones por comodidad; no otorga permisos.

@@ -48,6 +48,20 @@ spec:
     metadata:
       labels: { app: helpdesk-ticket }
     spec:
+      initContainers:
+        - name: create-ticket-database
+          image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+          command: ["sh", "-ec"]
+          args:
+            - |
+              until pg_isready -h helpdesk-postgres -U helpdesk -d keycloak; do sleep 2; done
+              exists=$(psql -h helpdesk-postgres -U helpdesk -d keycloak -Atqc "SELECT 1 FROM pg_database WHERE datname = 'ticket'")
+              if [ "$exists" != "1" ]; then
+                createdb -h helpdesk-postgres -U helpdesk ticket
+              fi
+          env:
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: db-password } }
       containers:
         - name: ticket
           image: helpdesk-ticket:hu01
@@ -62,6 +76,10 @@ spec:
           env:
             - { name: OIDC_ISSUER_URI, value: "http://localhost:8081/realms/helpdesk" }
             - { name: OIDC_JWK_SET_URI, value: "http://helpdesk-keycloak:8080/realms/helpdesk/protocol/openid-connect/certs" }
+            - { name: TICKET_DB_URL, value: "jdbc:postgresql://helpdesk-postgres:5432/ticket" }
+            - { name: TICKET_DB_USERNAME, value: helpdesk }
+            - name: TICKET_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: db-password } }
 ---
 apiVersion: v1
 kind: Service

@@ -6,6 +6,7 @@ Usa los criterios de cada historia en [`user-stories.md`](user-stories.md) y los
 - Prueba el dominio sin Spring: transiciones, SLA, cálculo de destinatarios y autorizaciones. Inyecta un reloj para evitar esperas reales.
 - Usa integración para Flyway/JPA, outbox, Kafka, Redis, seguridad HTTP y almacenamiento S3 compatible. Verifica caída y recuperación de Kafka, duplicación de `eventId` y degradación de Redis.
 - Prueba el gateway WebFlux con `WebTestClient`: confirma contexto reactivo, 401/403, CORS y reenvío del bearer token; prueba los servicios Spring MVC con `MockMvc`.
+- HU-02 usa PostgreSQL real con Testcontainers para verificar Flyway, unicidad de nombres sin distinguir mayúsculas, permisos HTTP, filtrado de activas y desactivación sin borrado.
 - Prueba que un empleado no vea tickets ajenos ni notas internas; comprueba `401`, `403`, `404`, `409` y `422` pertinentes.
 - La prueba E2E recorre empleado → administrador → técnico → empleado. El entorno local debe poder reproducirla sin recursos AWS pagos.
 

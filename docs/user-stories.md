@@ -67,15 +67,15 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] el administrador crea una categoría con nombre único.
-- [ ] los empleados solo ven categorías activas al crear tickets.
-- [ ] una categoría desactivada sigue visible en tickets históricos.
+- [x] el administrador crea una categoría con nombre único.
+- [ ] los empleados solo ven categorías activas al crear tickets; la API y el selector ya filtran, pero el formulario de tickets corresponde a HU-03.
+- [ ] una categoría desactivada sigue visible en tickets históricos; la fila se conserva, pero los tickets históricos corresponden a HU-03/HU-04.
 
 **Casos borde y errores**
 
-- [ ] nombre vacío o duplicado devuelve 400 o 409.
-- [ ] un empleado no puede modificar categorías (403).
-- [ ] desactivar una categoría usada no borra tickets.
+- [x] nombre vacío o duplicado devuelve 400 o 409.
+- [x] un empleado no puede modificar categorías (403).
+- [ ] desactivar una categoría usada no borra tickets; la operación solo cambia `active`, pendiente de comprobar con un ticket real en HU-03.
 
 **Alcance técnico por capa**
 
