@@ -91,6 +91,16 @@ class GatewaySecurityIT {
                                                         .sendString(
                                                                 Mono.just("{\"status\":\"NEW\"}"));
                                             })
+                                    .get(
+                                            "/api/v1/tickets",
+                                            (request, response) ->
+                                                    response.header(HttpHeaders.CONTENT_TYPE, "application/json")
+                                                            .sendString(Mono.just("{\"items\":[],\"total\":0}")))
+                                    .get(
+                                            "/api/v1/tickets/" + CATEGORY_ID,
+                                            (request, response) ->
+                                                    response.header(HttpHeaders.CONTENT_TYPE, "application/json")
+                                                            .sendString(Mono.just("{\"id\":\"" + CATEGORY_ID + "\"}")))
                                     .route(
                                             request ->
                                                     request.method().name().equals("PATCH")
@@ -274,5 +284,21 @@ class GatewaySecurityIT {
                 .expectBody()
                 .jsonPath("$.status")
                 .isEqualTo("NEW");
+    }
+
+    @Test
+    void routesTicketListAndDetail() {
+        client.get()
+                .uri("/api/v1/tickets?page=0&size=20")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.total").isEqualTo(0);
+        client.get()
+                .uri("/api/v1/tickets/" + CATEGORY_ID)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.id").isEqualTo(CATEGORY_ID);
     }
 }

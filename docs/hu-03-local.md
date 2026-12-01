@@ -35,4 +35,4 @@ npm run test --prefix .\frontend -- --watch=false
 npm run build --prefix .\frontend
 ```
 
-La llamada sin token debe devolver 401. `TicketCreationIT` comprueba 201, 400, 403, 409, 422 y 503, el solicitante del JWT, el snapshot SLA, reintentos concurrentes, y la reversión de ticket/historial/outbox/idempotencia si falla la escritura del evento. HU-04 añadirá consulta de tickets; HU-08 publicará el outbox.
+La llamada sin token debe devolver 401. `TicketCreationIT` comprueba 201, 400, 403, 409, 422 y 503, el solicitante del JWT, el snapshot SLA, reintentos concurrentes, y la reversión de ticket/historial/outbox/idempotencia si falla la escritura del evento. La consulta de tickets se prueba en `docs/hu-04-local.md`; HU-08 publicará el outbox.

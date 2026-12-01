@@ -118,6 +118,10 @@ paths:
     get:
       tags: [Tickets]
       summary: Lista tickets visibles para el usuario
+      description: >-
+        Resultados ordenados por createdAt descendente e id descendente para desempatar.
+        q busca texto literal, sin distinguir mayúsculas, en título y descripción.
+        El empleado ve los propios, el técnico los asignados y el administrador todos.
       operationId: listTickets
       parameters:
         - name: status
@@ -173,6 +177,10 @@ paths:
     get:
       tags: [Tickets]
       summary: Obtiene un ticket autorizado, comentarios e historial
+      description: >-
+        Un ticket inexistente o ajeno devuelve 404. Comentarios y adjuntos quedan
+        vacíos hasta que sus historias los incorporen; las notas internas solo
+        serán visibles para técnicos y administradores.
       operationId: getTicket
       parameters:
         - $ref: '#/components/parameters/TicketId'
@@ -182,6 +190,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TicketDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/tickets/{ticketId}/assign:
