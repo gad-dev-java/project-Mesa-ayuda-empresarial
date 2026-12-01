@@ -241,6 +241,8 @@ erDiagram
     datetime first_responded_at
     datetime response_due_at
     datetime resolution_due_at
+    int response_sla_minutes
+    int resolution_sla_minutes
     datetime resolved_at
     boolean response_breached
     boolean resolution_breached
@@ -294,6 +296,8 @@ erDiagram
 ```
 
 `IDEMPOTENCY_REQUEST` tiene restricción única `(user_id, operation, request_key)`; repetir la misma solicitud devuelve el resultado guardado y reutilizar la clave con otro contenido devuelve 409. `notification-service` posee una base lógica distinta: `notification(id, recipient_id, ticket_id, event_id, type, text, read_at, created_at)` y `processed_event(event_id, processed_at)`. Los identificadores de usuario proceden de Keycloak; ninguna base local guarda contraseñas de usuarios de la aplicación. Keycloak usa su propia base lógica. Se aplican migraciones Flyway por servicio, con archivos `V1__...sql`, `V2__...sql`; nunca se edita una migración ya aplicada.
+
+HU-03 reserva la clave de idempotencia en PostgreSQL dentro de la misma transacción que inserta ticket, historial y evento outbox. La restricción única serializa reintentos concurrentes del mismo usuario y clave; un contenido distinto devuelve 409. Se precargan cuatro políticas SLA para calcular los vencimientos con un reloj inyectable y guardar minutos y fechas como snapshot. El outbox se publica cuando HU-08 añada el publicador; crear un ticket no requiere Kafka.
 
 ## 6. Contratos, seguridad y configuración
 

@@ -59,7 +59,7 @@ public class GatewaySecurityConfiguration {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:4200"));
         config.setAllowedMethods(List.of("GET", "POST", "PATCH", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;
@@ -103,12 +103,12 @@ public class GatewaySecurityConfiguration {
         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
         byte[] body =
                 ("{\"code\":\""
-                                + code
-                                + "\",\"message\":\""
-                                + message
-                                + "\",\"timestamp\":\""
-                                + Instant.now()
-                                + "\"}")
+                        + code
+                        + "\",\"message\":\""
+                        + message
+                        + "\",\"timestamp\":\""
+                        + Instant.now()
+                        + "\"}")
                         .getBytes(StandardCharsets.UTF_8);
         return response.writeWith(Mono.just(response.bufferFactory().wrap(body)));
     }

@@ -75,6 +75,22 @@ class GatewaySecurityIT {
                                                                             "{\"id\":\""
                                                                                     + CATEGORY_ID
                                                                                     + "\",\"name\":\"Hardware\",\"active\":true}")))
+                                    .post(
+                                            "/api/v1/tickets",
+                                            (request, response) -> {
+                                                if (!"sample-key-123"
+                                                        .equals(
+                                                                request.requestHeaders()
+                                                                        .get("Idempotency-Key"))) {
+                                                    return response.status(400).send();
+                                                }
+                                                return response.status(201)
+                                                        .header(
+                                                                HttpHeaders.CONTENT_TYPE,
+                                                                "application/json")
+                                                        .sendString(
+                                                                Mono.just("{\"status\":\"NEW\"}"));
+                                            })
                                     .route(
                                             request ->
                                                     request.method().name().equals("PATCH")
@@ -231,5 +247,32 @@ class GatewaySecurityIT {
                 .isOk()
                 .expectHeader()
                 .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200");
+    }
+
+    @Test
+    void routesTicketCreationAndAllowsIdempotencyHeader() {
+        client.options()
+                .uri("/api/v1/tickets")
+                .header(HttpHeaders.ORIGIN, "http://localhost:4200")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .header(
+                        HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                        "authorization, content-type, idempotency-key")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200");
+        client.post()
+                .uri("/api/v1/tickets")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .header("Idempotency-Key", "sample-key-123")
+                .bodyValue("{}")
+                .exchange()
+                .expectStatus()
+                .isCreated()
+                .expectBody()
+                .jsonPath("$.status")
+                .isEqualTo("NEW");
     }
 }

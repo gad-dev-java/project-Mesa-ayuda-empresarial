@@ -20,6 +20,10 @@ spring:
               uri: ${TICKET_SERVICE_URI:http://localhost:8082}
               predicates:
                 - Path=/api/v1/categories,/api/v1/categories/*
+            - id: ticket-create
+              uri: ${TICKET_SERVICE_URI:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/tickets
 logging:
   level:
     org.springframework.security: INFO

@@ -40,11 +40,12 @@
         <version>3.10.4</version>
         <configuration>
           <java>
-            <googleJavaFormat>
-              <version>2.0.0</version>
-              <style>AOSP</style>
-              <reorderImports>true</reorderImports>
-            </googleJavaFormat>
+            <indent>
+              <spaces>true</spaces>
+              <spacesPerTab>4</spacesPerTab>
+            </indent>
+            <trimTrailingWhitespace/>
+            <endWithNewline/>
           </java>
         </configuration>
         <executions>

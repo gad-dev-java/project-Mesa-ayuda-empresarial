@@ -1,0 +1,38 @@
+package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
+
+import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketException;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.ApiErrorResponse;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.Instant;
+
+@RestControllerAdvice
+public class TicketExceptionHandler {
+    @ExceptionHandler(TicketFailure.class)
+    ResponseEntity<ApiErrorResponse> ticketFailure(TicketFailure error) {
+        HttpStatus status =
+                switch (error.reason()) {
+                    case INVALID_INPUT, INVALID_IDEMPOTENCY_KEY, INVALID_CATEGORY -> HttpStatus.BAD_REQUEST;
+                    case INVALID_REQUESTER -> HttpStatus.UNAUTHORIZED;
+                    case INACTIVE_CATEGORY -> HttpStatus.UNPROCESSABLE_CONTENT;
+                    case IDEMPOTENCY_CONFLICT, INCOMPLETE_IDEMPOTENCY -> HttpStatus.CONFLICT;
+                    case MISSING_SLA_POLICY -> HttpStatus.SERVICE_UNAVAILABLE;
+                    case FORBIDDEN -> HttpStatus.FORBIDDEN;
+                };
+        return ResponseEntity.status(status)
+                .body(
+                        new ApiErrorResponse(
+                                error.reason().name(), error.getMessage(), Instant.now()));
+    }
+
+    @ExceptionHandler(InvalidTicketException.class)
+    ResponseEntity<ApiErrorResponse> invalidTicket(InvalidTicketException error) {
+        return ResponseEntity.badRequest()
+                .body(new ApiErrorResponse("INVALID_TICKET", error.getMessage(), Instant.now()));
+    }
+}

@@ -159,7 +159,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateTicket' }
       responses:
         '201':
-          description: Ticket creado
+          description: Ticket creado; la misma clave y solicitud del mismo usuario devuelve el mismo ticket con 201
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TicketDetail' }
@@ -168,6 +168,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/tickets/{ticketId}:
     get:
       tags: [Tickets]
@@ -500,6 +501,7 @@ components:
       name: Idempotency-Key
       in: header
       required: true
+      description: Clave única por usuario y operación. Reutilizarla con otro contenido devuelve 409.
       schema: { type: string, minLength: 8, maxLength: 128 }
   responses:
     BadRequest:
@@ -529,6 +531,11 @@ components:
           schema: { $ref: '#/components/schemas/ApiError' }
     Unprocessable:
       description: Regla de negocio incumplida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    ServiceUnavailable:
+      description: Configuración requerida no disponible, como una política SLA ausente
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }

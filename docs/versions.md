@@ -8,7 +8,7 @@ Estado: selección verificada el 2026-11-27. HU-01 materializa la base Maven y A
 | --- | --- | --- |
 | Java | 21 LTS (`--release 21`) | Los tres procesos Spring. Se aceptan actualizaciones de seguridad dentro de Java 21. |
 | Apache Maven y Maven Wrapper | 3.9.16 | Construcción reproducible del backend. |
-| Spotless Maven / google-java-format | 3.10.4 / 2.0.0 | Formato Java AOSP verificado por `mvn verify`. |
+| Spotless Maven | 3.10.4 | Sangría de cuatro espacios, espacios finales y salto de línea final verificados por `mvn verify`. |
 | Spring Boot | 4.1.3 | Versión del parent/BOM de Maven para gateway y servicios. |
 | Spring Cloud BOM | 2025.1.5 | Gestiona Spring Cloud Gateway Server WebFlux; gateway usa Netty y los servicios usan Spring MVC. Compatible con Spring Boot 4.1.x. |
 | Lombok | 1.18.48 | Procesador de anotaciones para reducir código repetitivo fuera del dominio. |
