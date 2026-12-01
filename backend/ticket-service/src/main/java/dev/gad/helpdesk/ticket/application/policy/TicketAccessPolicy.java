@@ -1,4 +1,4 @@
-package dev.gad.helpdesk.ticket.application;
+package dev.gad.helpdesk.ticket.application.policy;
 
 import java.util.Set;
 

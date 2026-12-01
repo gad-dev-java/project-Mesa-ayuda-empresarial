@@ -162,23 +162,28 @@ backend/
   gateway/                         # WebFlux/Netty y seguridad reactiva
   ticket-service/
     src/main/java/.../ticket/
-      domain/                     # Ticket, transiciones y SLA
-      application/                # casos de uso y DTO internos
-      adapters/in/rest/           # controladores y mapeo HTTP
-      adapters/out/jpa/           # entidades y repositorios
-      adapters/out/kafka/         # outbox y publicación
-      adapters/out/s3/            # almacenamiento de adjuntos
-      adapters/out/redis/         # caché de lectura
-      adapters/out/keycloak/      # consulta de técnicos activos
+      domain/models/                       # entidades y reglas del dominio
+      domain/exception/                    # errores de invariantes del dominio
+      application/service/                 # casos de uso
+      application/policy/                  # políticas de acceso
+      application/exception/               # fallos de los casos de uso
+      application/dto/                     # comandos internos
+      application/port/out/                # interfaces de salida con sufijo Port
+      infrastructure/adapters/in/rest/     # controladores, mapeo y dto/request/, dto/response/
+      infrastructure/adapters/out/persistence/ # entidades y repositorios JPA
+      infrastructure/adapters/out/kafka/   # outbox y publicación futuros
+      infrastructure/adapters/out/s3/      # almacenamiento de adjuntos futuro
+      infrastructure/adapters/out/redis/   # caché de lectura futura
+      infrastructure/adapters/out/keycloak/ # consulta de técnicos activos futura
     src/main/resources/db/migration/
     src/test/
   notification-service/
     src/main/java/.../notification/
       domain/
       application/
-      adapters/in/kafka/
-      adapters/in/rest/
-      adapters/out/jpa/
+      infrastructure/adapters/in/kafka/
+      infrastructure/adapters/in/rest/
+      infrastructure/adapters/out/persistence/
     src/main/resources/db/migration/
     src/test/
 frontend/                         # Angular
@@ -199,6 +204,8 @@ docs/
 El dominio no importa tipos HTTP, JPA, Kafka o AWS. Los casos de uso dependen de interfaces pequeñas (`TicketRepository`, `EventOutbox`, `AttachmentStorage`, `TechnicianDirectory`, `Clock`); los adaptadores implementan esas interfaces. Esto aplica inversión de dependencias y facilita pruebas. Cada clase tiene una responsabilidad concreta; nuevas formas de almacenar adjuntos o publicar eventos se agregan como adaptadores sin cambiar las reglas del ticket. `notification-service` usa la misma separación en una escala menor.
 
 HU-01 añade `auth-common` como biblioteca servlet interna de `ticket-service` y `notification-service`, no como servicio ni base de datos. Comparte la conversión de roles del JWT, la política de rutas autenticadas y el formato de 401/403 entre esos servicios. El gateway tiene su propia configuración reactiva de Spring Security y la misma interpretación de roles; así no incorpora Spring MVC por dependencia transitiva. Cada proceso valida el JWT por separado. `GET /api/v1/session` pertenece a `ticket-service`; el gateway solo lo enruta. La política de pertenencia de tickets queda lista para los casos de uso de HU-04, cuando existan recursos persistidos.
+
+HU-02 incorpora `CATEGORY` a la base lógica `ticket` mediante Flyway. El gateway enruta la API de categorías; `ticket-service` mantiene la validación, la autorización de ADMIN para escrituras y la persistencia. La desactivación cambia `active` sin borrar la fila, de modo que los futuros tickets conserven su referencia. El despliegue local crea la base `ticket` en la misma instancia PostgreSQL que Keycloak, sin compartir tablas.
 
 ## 5. Modelo de datos
 

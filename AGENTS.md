@@ -2,7 +2,7 @@
 
 ## Start Here
 
-HU-01 has source code; later stories remain specified in `docs/`. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Review and approve documentation changes before implementing a new scope.
+HU-01 has source code and HU-02 adds categories; later stories remain specified in `docs/`. Read `docs/user-stories.md` for scope, `docs/architecture.md` for service boundaries, `docs/contracts/` for REST and Kafka interfaces, `docs/versions.md` for pinned versions, then `docs/implementation-plan.md` for milestone order. These documents take precedence over the thematic guides below. Review and approve documentation changes before implementing a new scope.
 
 ## Guide by Task
 
@@ -18,11 +18,11 @@ HU-01 has source code; later stories remain specified in `docs/`. Read `docs/use
 
 ## Project Structure & Boundaries
 
-Existing modules are `backend/` (`auth-common`, gateway, ticket and notification services), `frontend/` (Angular), `infra/local/` (Minikube), and `scripts/`. The gateway uses WebFlux/Netty; `auth-common` and business services use Spring MVC. Do not add `auth-common` to the gateway classpath. `lambda/thumbnail/` and other infrastructure arrive in later stories. Follow the documented hexagonal design: domain rules do not import Spring, JPA, Kafka, or AWS; adapters implement application ports. Services own separate data. Update contracts before implementation when an interface changes.
+Existing modules are `backend/` (`auth-common`, gateway, ticket and notification services), `frontend/` (Angular), `infra/local/` (Minikube), and `scripts/`. The gateway uses WebFlux/Netty; `auth-common` and business services use Spring MVC. Do not add `auth-common` to the gateway classpath. `lambda/thumbnail/` and other infrastructure arrive in later stories. In `ticket-service`, use `domain/models/` and `domain/exception/`, `application/service/`, `application/policy/`, `application/exception/`, and `application/port/out/` interfaces ending in `Port`. Keep HTTP DTOs under `infrastructure/adapters/in/rest/dto/request/` or `response/`, one type per file. Domain rules do not import Spring, JPA, Kafka, or AWS; adapters implement application ports. Services own separate data. Update contracts before implementation when an interface changes.
 
 ## Commands & Verification
 
-From the repository root in PowerShell, validate the current event schema with `Get-Content .\docs\contracts\events\ticket-event.v1.schema.json -Raw | ConvertFrom-Json | Out-Null`; lint OpenAPI with `npx --yes @redocly/cli lint .\docs\contracts\openapi.yaml` when available. Run `.\backend\mvnw.cmd -f .\backend\pom.xml verify` (tests and Spotless), `npm ci --prefix .\frontend`, `npm run test --prefix .\frontend -- --watch=false`, and `npm run build --prefix .\frontend`. Use `docs/hu-01-local.md` for the Minikube smoke test.
+From the repository root in PowerShell, validate the current event schema with `Get-Content .\docs\contracts\events\ticket-event.v1.schema.json -Raw | ConvertFrom-Json | Out-Null`; lint OpenAPI with `npx --yes @redocly/cli lint .\docs\contracts\openapi.yaml` when available. Run `.\backend\mvnw.cmd -f .\backend\pom.xml verify` (tests and Spotless), `npm ci --prefix .\frontend`, `npm run test --prefix .\frontend -- --watch=false`, and `npm run build --prefix .\frontend`. Use `docs/hu-01-local.md` and `docs/hu-02-local.md` for Minikube smoke tests.
 
 ## Commits, Pull Requests & Security
 

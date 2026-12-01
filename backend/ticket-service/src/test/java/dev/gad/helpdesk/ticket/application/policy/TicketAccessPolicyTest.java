@@ -1,4 +1,4 @@
-package dev.gad.helpdesk.ticket.application;
+package dev.gad.helpdesk.ticket.application.policy;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

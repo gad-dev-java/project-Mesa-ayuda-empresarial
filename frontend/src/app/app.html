@@ -4,12 +4,14 @@
     <nav aria-label="Navegación por rol">
       @if (session.roles.includes('EMPLEADO')) {
         <a routerLink="/empleado" routerLinkActive="active">Empleado</a>
+        <a routerLink="/empleado/categorias" routerLinkActive="active">Categorías</a>
       }
       @if (session.roles.includes('TECNICO')) {
         <a routerLink="/tecnico" routerLinkActive="active">Técnico</a>
       }
       @if (session.roles.includes('ADMIN')) {
         <a routerLink="/admin" routerLinkActive="active">Administración</a>
+        <a routerLink="/admin/categorias" routerLinkActive="active">Administrar categorías</a>
       }
     </nav>
     <button type="button" (click)="auth.logout()">Cerrar sesión</button>

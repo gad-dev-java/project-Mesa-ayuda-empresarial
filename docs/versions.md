@@ -1,6 +1,6 @@
 # Versiones y política de dependencias
 
-Estado: selección verificada el 2026-11-27. HU-01 materializa las versiones aplicables en Maven Wrapper, `backend/pom.xml`, `frontend/package.json`, `frontend/package-lock.json` y manifiestos locales. Las versiones de componentes de historias posteriores siguen previstas.
+Estado: selección verificada el 2026-11-27. HU-01 materializa la base Maven y Angular; HU-02 incorpora las dependencias JPA, Flyway, MapStruct, Lombok y Testcontainers aplicables. Las versiones de componentes de historias posteriores siguen previstas.
 
 ## Versiones directas
 

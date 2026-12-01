@@ -1,6 +1,14 @@
 server:
   port: 8082
 spring:
+  datasource:
+    url: ${TICKET_DB_URL:jdbc:postgresql://localhost:5432/ticket}
+    username: ${TICKET_DB_USERNAME:helpdesk}
+    password: ${TICKET_DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
   security:
     oauth2:
       resourceserver:
