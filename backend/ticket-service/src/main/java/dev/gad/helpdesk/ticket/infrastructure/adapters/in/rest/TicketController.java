@@ -4,10 +4,12 @@ import dev.gad.helpdesk.ticket.application.dto.TicketQuery;
 import dev.gad.helpdesk.ticket.application.service.TicketQueryService;
 import dev.gad.helpdesk.ticket.application.service.TicketAssignmentService;
 import dev.gad.helpdesk.ticket.application.service.TicketService;
+import dev.gad.helpdesk.ticket.application.service.TicketTransitionService;
 import dev.gad.helpdesk.ticket.domain.models.Priority;
 import dev.gad.helpdesk.ticket.domain.models.TicketStatus;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.TransitionTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketDetailResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TicketPageResponse;
 
@@ -33,13 +35,28 @@ public class TicketController {
     private final TicketService service;
     private final TicketQueryService queries;
     private final TicketAssignmentService assignments;
+    private final TicketTransitionService transitions;
     private final TicketWebMapper mapper;
 
-    public TicketController(TicketService service, TicketQueryService queries, TicketAssignmentService assignments, TicketWebMapper mapper) {
+    public TicketController(TicketService service, TicketQueryService queries,
+            TicketAssignmentService assignments, TicketTransitionService transitions,
+            TicketWebMapper mapper) {
         this.service = service;
         this.queries = queries;
         this.assignments = assignments;
+        this.transitions = transitions;
         this.mapper = mapper;
+    }
+
+    @PostMapping("/{ticketId}/transition")
+    public TicketDetailResponse transition(
+            @PathVariable UUID ticketId,
+            @Valid @RequestBody TransitionTicketRequest request,
+            @RequestHeader("Idempotency-Key") String key,
+            Authentication authentication) {
+        return mapper.toResponse(transitions.transition(
+                mapper.toCommand(ticketId, request), key,
+                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
     }
 
     @PostMapping("/{ticketId}/assign")

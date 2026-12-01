@@ -113,7 +113,7 @@ public class TicketQueryPersistenceAdapter implements TicketQueryPort {
         List<TicketHistory> history =
                 jdbc.query(
                         """
-                        SELECT id, ticket_id, actor_id, action, old_value, new_value, created_at
+                        SELECT id, ticket_id, actor_id, action, old_value, new_value, reason, created_at
                         FROM ticket_history WHERE ticket_id = :ticketId
                         ORDER BY created_at ASC, id ASC
                         """,
@@ -126,6 +126,7 @@ public class TicketQueryPersistenceAdapter implements TicketQueryPort {
                                         rs.getString("action"),
                                         rs.getString("old_value"),
                                         rs.getString("new_value"),
+                                        rs.getString("reason"),
                                         instant(rs, "created_at")));
         TicketDetailView ticket = tickets.getFirst();
         return Optional.of(new TicketDetailView(ticket.summary(), ticket.description(), history));

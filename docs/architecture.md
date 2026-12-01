@@ -211,6 +211,8 @@ HU-04 consulta `TICKET` mediante un puerto de lectura: la lista aplica la visibi
 
 HU-05 usa `ticket-service` para consultar técnicos activos con el cliente de servicio `helpdesk-directory`. Su cuenta en Keycloak tiene solo `realm-management/view-users` y `view-realm`; el cliente solicita el scope opcional `kc-admin-api`, requerido por la API administrativa en Keycloak 26.8.2. El backend filtra usuarios deshabilitados. La asignación verifica `expectedVersion` y actualiza `assignee_id`, estado y versión con un `UPDATE` condicional; historial, respuesta idempotente y `TicketAssigned` en outbox comparten la transacción. La llamada al directorio ocurre durante esa transacción, una decisión sencilla para esta demo que debe revisarse si la latencia del directorio crece. HU-08 publicará el evento y generará la notificación.
 
+HU-06 aplica la matriz de estados del documento en `TicketLifecycle` y comprueba los permisos del actor en `TicketTransitionPolicy`. La API exige `expectedVersion` para detectar escrituras concurrentes; una clave idempotente repite la misma respuesta sin otro cambio. `RESOLVED` fija `resolved_at`, `CLOSED` lo conserva y la reapertura lo limpia. Estado, versión, historial y evento `TicketStatusChanged` se guardan en una transacción local; HU-08 publicará el outbox. El motivo opcional del contrato admite 500 caracteres y no cabe en `old_value`/`new_value` de 255: Flyway V4 añade `ticket_history.reason VARCHAR(500)`, manteniendo las migraciones previas intactas.
+
 ## 5. Modelo de datos
 
 ```mermaid
@@ -278,6 +280,7 @@ erDiagram
     string action
     string old_value
     string new_value
+    string reason
     datetime created_at
   }
   OUTBOX_EVENT {
@@ -299,7 +302,7 @@ erDiagram
   }
 ```
 
-`IDEMPOTENCY_REQUEST` tiene restricción única `(user_id, operation, request_key)`; repetir la misma solicitud devuelve el resultado guardado y reutilizar la clave con otro contenido devuelve 409. `notification-service` posee una base lógica distinta: `notification(id, recipient_id, ticket_id, event_id, type, text, read_at, created_at)` y `processed_event(event_id, processed_at)`. Los identificadores de usuario proceden de Keycloak; ninguna base local guarda contraseñas de usuarios de la aplicación. Keycloak usa su propia base lógica. Se aplican migraciones Flyway por servicio, con archivos `V1__...sql`, `V2__...sql` y `V3__...sql`; nunca se edita una migración ya aplicada.
+`IDEMPOTENCY_REQUEST` tiene restricción única `(user_id, operation, request_key)`; repetir la misma solicitud devuelve el resultado guardado y reutilizar la clave con otro contenido devuelve 409. `notification-service` posee una base lógica distinta: `notification(id, recipient_id, ticket_id, event_id, type, text, read_at, created_at)` y `processed_event(event_id, processed_at)`. Los identificadores de usuario proceden de Keycloak; ninguna base local guarda contraseñas de usuarios de la aplicación. Keycloak usa su propia base lógica. Se aplican migraciones Flyway por servicio, con archivos `V1__...sql` a `V4__...sql`; nunca se edita una migración ya aplicada.
 
 HU-03 reserva la clave de idempotencia en PostgreSQL dentro de la misma transacción que inserta ticket, historial y evento outbox. La restricción única serializa reintentos concurrentes del mismo usuario y clave; un contenido distinto devuelve 409. Se precargan cuatro políticas SLA para calcular los vencimientos con un reloj inyectable y guardar minutos y fechas como snapshot. El outbox se publica cuando HU-08 añada el publicador; crear un ticket no requiere Kafka.
 

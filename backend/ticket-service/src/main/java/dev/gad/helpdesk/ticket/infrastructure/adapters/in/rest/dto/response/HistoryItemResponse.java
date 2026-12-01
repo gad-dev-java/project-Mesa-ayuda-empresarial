@@ -9,4 +9,5 @@ public record HistoryItemResponse(
         UUID actorId,
         String oldValue,
         String newValue,
+        String reason,
         Instant createdAt) {}

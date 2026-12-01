@@ -3,6 +3,7 @@ package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidAssignmentException;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketTransitionException;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.ApiErrorResponse;
 
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,8 @@ public class TicketExceptionHandler {
                             HttpStatus.BAD_REQUEST;
                     case INVALID_REQUESTER -> HttpStatus.UNAUTHORIZED;
                     case INACTIVE_CATEGORY, INVALID_TECHNICIAN -> HttpStatus.UNPROCESSABLE_CONTENT;
-                    case IDEMPOTENCY_CONFLICT, INCOMPLETE_IDEMPOTENCY, ASSIGNMENT_CONFLICT ->
+                    case IDEMPOTENCY_CONFLICT, INCOMPLETE_IDEMPOTENCY, ASSIGNMENT_CONFLICT,
+                            TRANSITION_CONFLICT ->
                             HttpStatus.CONFLICT;
                     case MISSING_SLA_POLICY, DIRECTORY_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
                     case NOT_FOUND -> HttpStatus.NOT_FOUND;
@@ -44,5 +46,11 @@ public class TicketExceptionHandler {
     ResponseEntity<ApiErrorResponse> invalidAssignment(InvalidAssignmentException error) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiErrorResponse("ASSIGNMENT_CONFLICT", error.getMessage(), Instant.now()));
+    }
+
+    @ExceptionHandler(InvalidTicketTransitionException.class)
+    ResponseEntity<ApiErrorResponse> invalidTransition(InvalidTicketTransitionException error) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiErrorResponse("TRANSITION_CONFLICT", error.getMessage(), Instant.now()));
     }
 }

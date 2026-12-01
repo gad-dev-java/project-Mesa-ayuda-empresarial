@@ -38,6 +38,7 @@ export interface TicketHistoryItem {
   actorId: string;
   oldValue: string | null;
   newValue: string | null;
+  reason: string | null;
   createdAt: string;
 }
 
@@ -105,6 +106,20 @@ export class TicketApiService {
     return this.http.post<TicketDetail>(
       `${this.url}/${encodeURIComponent(id)}/assign`,
       { assigneeId, expectedVersion },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
+  transition(
+    id: string,
+    newStatus: TicketStatus,
+    reason: string | null,
+    expectedVersion: number,
+    idempotencyKey: string,
+  ) {
+    return this.http.post<TicketDetail>(
+      `${this.url}/${encodeURIComponent(id)}/transition`,
+      { newStatus, reason, expectedVersion },
       { headers: { 'Idempotency-Key': idempotencyKey } },
     );
   }

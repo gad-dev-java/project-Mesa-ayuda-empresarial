@@ -177,23 +177,23 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] el técnico asignado puede iniciar, esperar respuesta y resolver.
-- [ ] el solicitante o administrador puede cerrar uno resuelto.
-- [ ] el solicitante puede reabrir uno resuelto, que vuelve a `IN_PROGRESS`.
-- [ ] toda transición registra motivo opcional, actor y hora.
-- [ ] se emite `TicketStatusChanged`.
+- [x] el técnico asignado puede iniciar, esperar respuesta y resolver.
+- [x] el solicitante o administrador puede cerrar uno resuelto.
+- [x] el solicitante puede reabrir uno resuelto, que vuelve a `IN_PROGRESS`.
+- [x] toda transición registra motivo opcional, actor y hora.
+- [ ] se emite `TicketStatusChanged`. HU-06 guarda el evento en outbox; HU-08 lo publicará en Kafka.
 
 **Casos borde y errores**
 
-- [ ] transiciones no listadas en la matriz de estados permitidos de este documento devuelven 409.
-- [ ] un técnico no asignado recibe 403.
-- [ ] `CLOSED` no puede reabrirse.
-- [ ] una transición repetida no duplica historial.
+- [x] transiciones no listadas en la matriz de estados permitidos de este documento devuelven 409.
+- [x] un técnico no asignado recibe 403.
+- [x] `CLOSED` no puede reabrirse.
+- [x] una transición repetida no duplica historial.
 
 **Alcance técnico por capa**
 
-- **Infra/Cloud (Keycloak, Kafka, S3, Lambda, Redis):** Usar Kafka existente al publicar `TicketStatusChanged`; sin recurso nuevo.
-- **BD/Migraciones (Flyway):** Usar `status`, `resolved_at`, `version`, historial y outbox del esquema base; sin migración adicional.
+- **Infra/Cloud (Keycloak, Kafka, S3, Lambda, Redis):** Guardar `TicketStatusChanged` en outbox; HU-08 habilita Kafka y su publicación, sin recurso nuevo en HU-06.
+- **BD/Migraciones (Flyway):** Usar `status`, `resolved_at`, `version`, historial y outbox del esquema base. `V4__ticket_history_reason.sql` añade `reason VARCHAR(500)` al historial para cumplir el motivo opcional de hasta 500 caracteres sin alterar migraciones aplicadas.
 - **Contratos (OpenAPI/AsyncAPI):** POST `/api/v1/tickets/{ticketId}/transition` y evento `TicketStatusChanged`.
 - **Backend (Spring Boot):** Implementar máquina de estados y permisos por actor, transición idempotente y registro de historial/outbox.
 - **Frontend (Angular):** Mostrar acciones de estado permitidas por rol y estado y actualizar el detalle.
