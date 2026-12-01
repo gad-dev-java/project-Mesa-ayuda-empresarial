@@ -234,17 +234,17 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] creación, asignación, comentario público relevante, resolución y vencimiento SLA generan notificaciones para los destinatarios de la tabla de este documento.
-- [ ] el administrador ve nuevos tickets y vencimientos en su cola y tablero.
-- [ ] la lista de notificaciones solo incluye las del usuario autenticado.
-- [ ] se pueden marcar como leídas.
-- [ ] un evento Kafka repetido crea una sola notificación por destinatario.
+- [ ] creación, asignación, comentario público relevante, resolución y vencimiento SLA generan notificaciones para los destinatarios de la tabla de este documento. Los primeros cuatro eventos están verificados; `TicketSlaBreached` espera su productor de HU-11.
+- [ ] el administrador ve nuevos tickets y vencimientos en su cola y tablero. La cola de tickets nuevos está verificada; el tablero de vencimientos corresponde a HU-11.
+- [x] la lista de notificaciones solo incluye las del usuario autenticado.
+- [x] se pueden marcar como leídas.
+- [x] un evento Kafka repetido crea una sola notificación por destinatario.
 
 **Casos borde y errores**
 
-- [ ] un usuario no puede leer ni marcar notificaciones ajenas.
-- [ ] si Kafka está temporalmente indisponible, el ticket persiste y el outbox reintenta.
-- [ ] una nota interna no notifica al solicitante.
+- [x] un usuario no puede leer ni marcar notificaciones ajenas.
+- [x] si Kafka está temporalmente indisponible, el ticket persiste y el outbox reintenta.
+- [x] una nota interna no notifica al solicitante.
 
 **Alcance técnico por capa**
 

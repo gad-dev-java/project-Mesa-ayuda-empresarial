@@ -29,4 +29,4 @@ npm run build --prefix .\frontend
 
 El smoke crea un ticket, lo asigna y comprueba comentario público, nota interna, primera respuesta, idempotencia y errores 400/403. El cliente de pruebas de Keycloak habilita temporalmente el acceso directo y restaura su configuración al terminar. Para revisar la interfaz, ejecuta `npm start --prefix .\frontend` y abre `http://localhost:4200`.
 
-Flyway aplica `V5__ticket_comments.sql`; el evento `PublicCommentAdded` se guarda en outbox, sin Kafka hasta HU-08. El smoke completo del Hito 2 aún requiere HU-13/HU-14. Al terminar, si este perfil era exclusivo para esta prueba: `minikube delete -p helpdesk-hu01`.
+Flyway aplica `V5__ticket_comments.sql`; el evento `PublicCommentAdded` se guarda en outbox y HU-08 publica ese evento en Kafka. Consulta `docs/hu-08-local.md` para probar la entrega. El smoke completo del Hito 2 aún requiere HU-13/HU-14. Al terminar, si este perfil era exclusivo para esta prueba: `minikube delete -p helpdesk-hu01`.

@@ -4,6 +4,7 @@ resources:
   - postgres.yaml
   - keycloak.yaml
   - applications.yaml
+  - kafka.yaml
 configMapGenerator:
   - name: helpdesk-realm
     files:

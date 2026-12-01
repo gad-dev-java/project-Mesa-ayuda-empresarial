@@ -472,6 +472,7 @@ paths:
     get:
       tags: [Notifications]
       summary: Lista notificaciones del usuario
+      description: El usuario se obtiene del JWT validado; la lista nunca acepta un userId externo.
       operationId: listNotifications
       parameters:
         - name: unreadOnly
@@ -489,11 +490,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/NotificationPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/notifications/{notificationId}/read:
     patch:
       tags: [Notifications]
       summary: Marca una notificación propia como leída
+      description: Repetir la operación conserva la primera fecha de lectura y responde 204; una notificación ajena devuelve 404.
       operationId: markNotificationRead
       parameters:
         - name: notificationId
