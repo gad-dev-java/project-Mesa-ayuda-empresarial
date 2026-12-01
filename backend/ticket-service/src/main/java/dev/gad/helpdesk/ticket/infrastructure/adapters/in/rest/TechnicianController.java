@@ -1,6 +1,6 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
-import dev.gad.helpdesk.ticket.application.service.TicketAssignmentService;
+import dev.gad.helpdesk.ticket.application.port.in.ListTechniciansUseCase;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TechnicianResponse;
 
 import org.springframework.security.core.Authentication;
@@ -13,10 +13,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/technicians")
 public class TechnicianController {
-    private final TicketAssignmentService service;
+    private final ListTechniciansUseCase service;
     private final TicketWebMapper mapper;
 
-    public TechnicianController(TicketAssignmentService service, TicketWebMapper mapper) {
+    public TechnicianController(ListTechniciansUseCase service, TicketWebMapper mapper) {
         this.service = service;
         this.mapper = mapper;
     }

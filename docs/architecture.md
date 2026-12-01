@@ -168,6 +168,7 @@ backend/
       application/policy/                  # políticas de acceso
       application/exception/               # fallos de los casos de uso
       application/dto/                     # comandos internos
+      application/port/in/                 # contratos de casos de uso con sufijo UseCase
       application/port/out/                # interfaces de salida con sufijo Port
       infrastructure/adapters/in/rest/     # controladores, mapeo y dto/request/, dto/response/
       infrastructure/adapters/out/persistence/ # entidades y repositorios JPA
@@ -213,13 +214,15 @@ HU-05 usa `ticket-service` para consultar técnicos activos con el cliente de se
 
 HU-06 aplica la matriz de estados del documento en `TicketLifecycle` y comprueba los permisos del actor en `TicketTransitionPolicy`. La API exige `expectedVersion` para detectar escrituras concurrentes; una clave idempotente repite la misma respuesta sin otro cambio. `RESOLVED` fija `resolved_at`, `CLOSED` lo conserva y la reapertura lo limpia. Estado, versión, historial y evento `TicketStatusChanged` se guardan en una transacción local; HU-08 publicará el outbox. El motivo opcional del contrato admite 500 caracteres y no cabe en `old_value`/`new_value` de 255: Flyway V4 añade `ticket_history.reason VARCHAR(500)`, manteniendo las migraciones previas intactas.
 
+HU-07 guarda comentarios en `ticket_comment` mediante Flyway V5. La lectura filtra `INTERNAL` en SQL antes de formar el detalle: solo el técnico asignado y el administrador pueden verlo. El caso de uso bloquea la fila de ticket para serializar comentarios con cierres y la primera respuesta, fija `first_responded_at` solo para la primera respuesta pública del equipo y reserva la clave de idempotencia en la misma transacción. Solo comentarios públicos producen `PublicCommentAdded` en outbox; el evento contiene identificador y destinatarios, nunca el texto. HU-08 publicará el outbox en Kafka.
+
 ## 5. Modelo de datos
 
 ```mermaid
 erDiagram
   CATEGORY ||--o{ TICKET : clasifica
   SLA_POLICY ||--o{ TICKET : snapshot_al_crear
-  TICKET ||--o{ COMMENT : contiene
+  TICKET ||--o{ TICKET_COMMENT : contiene
   TICKET ||--o{ ATTACHMENT : contiene
   TICKET ||--o{ TICKET_HISTORY : registra
   TICKET ||--o{ OUTBOX_EVENT : emite
@@ -254,7 +257,7 @@ erDiagram
     boolean resolution_breached
     int version
   }
-  COMMENT {
+  TICKET_COMMENT {
     uuid id PK
     uuid ticket_id FK
     uuid author_id

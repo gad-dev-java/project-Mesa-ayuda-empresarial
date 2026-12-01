@@ -1,6 +1,6 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
-import dev.gad.helpdesk.ticket.application.service.CategoryService;
+import dev.gad.helpdesk.ticket.application.port.in.CategoryUseCase;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateCategoryRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.UpdateCategoryStatusRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.CategoryResponse;
@@ -29,10 +29,10 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/v1/categories")
 public class CategoryController {
-    private final CategoryService service;
+    private final CategoryUseCase service;
     private final CategoryWebMapper mapper;
 
-    public CategoryController(CategoryService service, CategoryWebMapper mapper) {
+    public CategoryController(CategoryUseCase service, CategoryWebMapper mapper) {
         this.service = service;
         this.mapper = mapper;
     }

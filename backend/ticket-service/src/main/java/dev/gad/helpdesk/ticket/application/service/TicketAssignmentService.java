@@ -6,6 +6,8 @@ import dev.gad.helpdesk.ticket.application.dto.Technician;
 import dev.gad.helpdesk.ticket.application.dto.TicketAssignedEvent;
 import dev.gad.helpdesk.ticket.application.dto.TicketDetailView;
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
+import dev.gad.helpdesk.ticket.application.port.in.AssignTicketUseCase;
+import dev.gad.helpdesk.ticket.application.port.in.ListTechniciansUseCase;
 import dev.gad.helpdesk.ticket.application.port.out.TechnicianDirectoryPort;
 import dev.gad.helpdesk.ticket.application.port.out.TicketAssignmentPort;
 import dev.gad.helpdesk.ticket.application.port.out.TicketQueryPort;
@@ -26,7 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
-public class TicketAssignmentService {
+public class TicketAssignmentService implements AssignTicketUseCase, ListTechniciansUseCase {
     private final TechnicianDirectoryPort directory;
     private final TicketAssignmentPort assignments;
     private final TicketQueryPort queries;
@@ -41,12 +43,14 @@ public class TicketAssignmentService {
         this.clock = clock;
     }
 
+    @Override
     public List<Technician> technicians(Set<String> roles) {
         requireAdmin(roles);
         return directory.activeTechnicians();
     }
 
     @Transactional
+    @Override
     public TicketDetailView assign(
             AssignTicketCommand command, String key, UUID actorId, Set<String> roles) {
         requireAdmin(roles);
@@ -89,7 +93,7 @@ public class TicketAssignmentService {
                         before.assigneeId(), history.createdAt());
         assignments.save(before, after, history, event);
         TicketDetailView result =
-                queries.findById(command.ticketId()).orElseThrow(TicketFailure::notFound);
+                queries.findById(command.ticketId(), true).orElseThrow(TicketFailure::notFound);
         assignments.complete(actorId, key, result);
         return result;
     }

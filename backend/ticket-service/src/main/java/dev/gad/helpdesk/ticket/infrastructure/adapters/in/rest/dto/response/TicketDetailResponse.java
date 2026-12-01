@@ -24,6 +24,6 @@ public record TicketDetailResponse(
         boolean responseBreached,
         boolean resolutionBreached,
         long version,
-        List<Object> comments,
+        List<CommentResponse> comments,
         List<Object> attachments,
         List<HistoryItemResponse> history) {}

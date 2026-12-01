@@ -1,6 +1,7 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.dto.CreateTicketCommand;
+import dev.gad.helpdesk.ticket.application.dto.AddCommentCommand;
 import dev.gad.helpdesk.ticket.application.dto.AssignTicketCommand;
 import dev.gad.helpdesk.ticket.application.dto.Technician;
 import dev.gad.helpdesk.ticket.application.dto.TransitionTicketCommand;
@@ -10,6 +11,9 @@ import dev.gad.helpdesk.ticket.application.dto.TicketPageView;
 import dev.gad.helpdesk.ticket.application.dto.TicketSummaryView;
 import dev.gad.helpdesk.ticket.domain.models.Ticket;
 import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
+import dev.gad.helpdesk.ticket.domain.models.TicketComment;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AddCommentRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.CommentResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.TransitionTicketRequest;
@@ -30,6 +34,12 @@ public interface TicketWebMapper {
     CreateTicketCommand toCommand(CreateTicketRequest request);
 
     TechnicianResponse toResponse(Technician technician);
+
+    CommentResponse toResponse(TicketComment comment);
+
+    default AddCommentCommand toCommand(UUID ticketId, AddCommentRequest request) {
+        return new AddCommentCommand(ticketId, request.body(), request.visibility());
+    }
 
     default AssignTicketCommand toCommand(UUID ticketId, AssignTicketRequest request) {
         return new AssignTicketCommand(ticketId, request.assigneeId(), request.expectedVersion());
@@ -55,7 +65,8 @@ public interface TicketWebMapper {
                 ticket.priority(), ticket.categoryId(), ticket.requesterId(), ticket.assigneeId(),
                 ticket.createdAt(), ticket.responseDueAt(), ticket.resolutionDueAt(),
                 ticket.firstRespondedAt(), ticket.resolvedAt(), ticket.responseBreached(),
-                ticket.resolutionBreached(), ticket.version(), List.of(), List.of(),
+                ticket.resolutionBreached(), ticket.version(),
+                detail.comments().stream().map(this::toResponse).toList(), List.of(),
                 detail.history().stream()
                         .map(history -> new HistoryItemResponse(
                                 history.id(), history.action(), history.actorId(),

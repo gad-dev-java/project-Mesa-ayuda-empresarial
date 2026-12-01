@@ -42,9 +42,17 @@ export interface TicketHistoryItem {
   createdAt: string;
 }
 
+export interface TicketComment {
+  id: string;
+  authorId: string;
+  body: string;
+  visibility: 'PUBLIC' | 'INTERNAL';
+  createdAt: string;
+}
+
 export interface TicketDetail extends TicketSummary {
   description: string;
-  comments: unknown[];
+  comments: TicketComment[];
   attachments: unknown[];
   history: TicketHistoryItem[];
   version: number;
@@ -121,6 +129,14 @@ export class TicketApiService {
       `${this.url}/${encodeURIComponent(id)}/transition`,
       { newStatus, reason, expectedVersion },
       { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
+  addComment(id: string, body: string, visibility: 'PUBLIC' | 'INTERNAL', key: string) {
+    return this.http.post<TicketComment>(
+      `${this.url}/${encodeURIComponent(id)}/comments`,
+      { body, visibility },
+      { headers: { 'Idempotency-Key': key } },
     );
   }
 }

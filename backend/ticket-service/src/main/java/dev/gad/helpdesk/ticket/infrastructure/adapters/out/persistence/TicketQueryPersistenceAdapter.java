@@ -7,6 +7,8 @@ import dev.gad.helpdesk.ticket.application.dto.TicketSummaryView;
 import dev.gad.helpdesk.ticket.application.port.out.TicketQueryPort;
 import dev.gad.helpdesk.ticket.domain.models.Priority;
 import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
+import dev.gad.helpdesk.ticket.domain.models.TicketComment;
+import dev.gad.helpdesk.ticket.domain.models.CommentVisibility;
 import dev.gad.helpdesk.ticket.domain.models.TicketStatus;
 
 import org.springframework.jdbc.core.RowMapper;
@@ -97,7 +99,7 @@ public class TicketQueryPersistenceAdapter implements TicketQueryPort {
     }
 
     @Override
-    public Optional<TicketDetailView> findById(UUID ticketId) {
+    public Optional<TicketDetailView> findById(UUID ticketId, boolean includeInternal) {
         MapSqlParameterSource parameters = new MapSqlParameterSource("ticketId", ticketId);
         List<TicketDetailView> tickets =
                 jdbc.query(
@@ -106,7 +108,7 @@ public class TicketQueryPersistenceAdapter implements TicketQueryPort {
                         (rs, row) ->
                                 new TicketDetailView(
                                         SUMMARY_MAPPER.mapRow(rs, row), rs.getString("description"),
-                                        List.of()));
+                                        List.of(), List.of()));
         if (tickets.isEmpty()) {
             return Optional.empty();
         }
@@ -129,7 +131,16 @@ public class TicketQueryPersistenceAdapter implements TicketQueryPort {
                                         rs.getString("reason"),
                                         instant(rs, "created_at")));
         TicketDetailView ticket = tickets.getFirst();
-        return Optional.of(new TicketDetailView(ticket.summary(), ticket.description(), history));
+        String commentSql = """
+                SELECT id, ticket_id, author_id, body, visibility, created_at
+                FROM ticket_comment WHERE ticket_id = :ticketId
+                """ + (includeInternal ? "" : " AND visibility = 'PUBLIC'")
+                + " ORDER BY created_at ASC, id ASC";
+        List<TicketComment> comments = jdbc.query(commentSql, parameters, (rs, row) ->
+                new TicketComment(rs.getObject("id", UUID.class), rs.getObject("ticket_id", UUID.class),
+                        rs.getObject("author_id", UUID.class), rs.getString("body"),
+                        CommentVisibility.valueOf(rs.getString("visibility")), instant(rs, "created_at")));
+        return Optional.of(new TicketDetailView(ticket.summary(), ticket.description(), comments, history));
     }
 
     private static String escapeLike(String text) {

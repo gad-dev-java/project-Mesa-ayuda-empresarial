@@ -41,6 +41,10 @@ public final class TicketFailure extends RuntimeException {
                 "El ticket cambió durante la transición");
     }
 
+    public static TicketFailure commentConflict() {
+        return new TicketFailure(TicketFailureReason.COMMENT_CONFLICT, "El ticket está cerrado");
+    }
+
     public static TicketFailure directoryUnavailable() {
         return new TicketFailure(
                 TicketFailureReason.DIRECTORY_UNAVAILABLE, "Directorio de técnicos no disponible");

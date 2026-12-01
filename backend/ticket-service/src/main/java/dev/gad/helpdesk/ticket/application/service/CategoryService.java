@@ -3,6 +3,7 @@ package dev.gad.helpdesk.ticket.application.service;
 import dev.gad.helpdesk.ticket.application.dto.CreateCategoryCommand;
 import dev.gad.helpdesk.ticket.application.dto.UpdateCategoryStatusCommand;
 import dev.gad.helpdesk.ticket.application.exception.CategoryFailure;
+import dev.gad.helpdesk.ticket.application.port.in.CategoryUseCase;
 import dev.gad.helpdesk.ticket.application.port.out.CategoryStorePort;
 import dev.gad.helpdesk.ticket.domain.models.Category;
 
@@ -14,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
-public class CategoryService {
+public class CategoryService implements CategoryUseCase {
     private final CategoryStorePort store;
 
     public CategoryService(CategoryStorePort store) {
@@ -22,6 +23,7 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public List<Category> list(boolean includeInactive, Set<String> roles) {
         if (includeInactive) {
             requireAdmin(roles);
@@ -31,6 +33,7 @@ public class CategoryService {
     }
 
     @Transactional
+    @Override
     public Category create(CreateCategoryCommand command, Set<String> roles) {
         requireAdmin(roles);
         Category category = Category.create(command.name());
@@ -41,6 +44,7 @@ public class CategoryService {
     }
 
     @Transactional
+    @Override
     public Category setActive(UUID id, UpdateCategoryStatusCommand command, Set<String> roles) {
         requireAdmin(roles);
         Category category = store.findById(id).orElseThrow(CategoryFailure::notFound);
