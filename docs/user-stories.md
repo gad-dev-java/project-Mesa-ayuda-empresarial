@@ -347,16 +347,16 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] el panel muestra conteos y promedio para un rango de fechas.
-- [ ] los valores se calculan desde la base de tickets y pueden servirse desde Redis.
-- [ ] crear un ticket o cambiar estado, prioridad o incumplimiento SLA invalida la caché pertinente.
-- [ ] la respuesta indica la fecha de cálculo.
+- [x] el panel muestra conteos y promedio para un rango de fechas.
+- [x] los valores se calculan desde la base de tickets y pueden servirse desde Redis.
+- [x] crear un ticket o cambiar estado, prioridad o incumplimiento SLA invalida la caché pertinente; el cambio de prioridad se verifica en BD y su endpoint corresponde a HU-14.
+- [x] la respuesta indica la fecha de cálculo.
 
 **Casos borde y errores**
 
-- [ ] rango inválido devuelve 400.
-- [ ] período sin tickets muestra ceros y promedio nulo.
-- [ ] caída de Redis produce consulta directa a PostgreSQL sin perder disponibilidad de lectura.
+- [x] rango inválido devuelve 400.
+- [x] período sin tickets muestra ceros y promedio nulo.
+- [x] caída de Redis produce consulta directa a PostgreSQL sin perder disponibilidad de lectura.
 
 **Alcance técnico por capa**
 

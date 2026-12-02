@@ -101,6 +101,11 @@ class GatewaySecurityIT {
                                             (request, response) ->
                                                     response.header(HttpHeaders.CONTENT_TYPE, "application/json")
                                                             .sendString(Mono.just("{\"id\":\"" + CATEGORY_ID + "\"}")))
+                                    .get(
+                                            "/api/v1/metrics/overview",
+                                            (request, response) ->
+                                                    response.header(HttpHeaders.CONTENT_TYPE, "application/json")
+                                                            .sendString(Mono.just("{\"total\":0}")))
                                     .route(
                                             request ->
                                                     request.method().name().equals("PATCH")
@@ -300,5 +305,15 @@ class GatewaySecurityIT {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.id").isEqualTo(CATEGORY_ID);
+    }
+
+    @Test
+    void routesMetricsOverview() {
+        client.get()
+                .uri("/api/v1/metrics/overview?from=2026-01-01&to=2026-01-31")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer employee")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.total").isEqualTo(0);
     }
 }

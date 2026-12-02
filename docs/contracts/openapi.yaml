@@ -463,15 +463,23 @@ paths:
     get:
       tags: [Metrics]
       summary: Resumen para administradores
+      description: >-
+        Incluye tickets creados entre from y to, ambas fechas inclusivas en UTC.
+        Los conteos de incumplimiento consideran las banderas actuales de esos tickets.
+        El promedio usa minutos entre creación y última resolución de los tickets
+        actualmente resueltos o cerrados; es null si no hay ninguno. byStatus y
+        byPriority incluyen todas las claves con cero cuando no hay tickets.
       operationId: getMetricsOverview
       parameters:
         - name: from
           in: query
           required: true
+          description: Fecha inicial UTC inclusiva; debe ser menor o igual a to.
           schema: { type: string, format: date }
         - name: to
           in: query
           required: true
+          description: Fecha final UTC inclusiva.
           schema: { type: string, format: date }
       responses:
         '200':
@@ -737,7 +745,7 @@ components:
           additionalProperties: { type: integer, minimum: 0 }
         responseBreached: { type: integer, minimum: 0 }
         resolutionBreached: { type: integer, minimum: 0 }
-        averageResolutionMinutes: { type: [number, 'null'], minimum: 0 }
+        averageResolutionMinutes: { type: [number, 'null'], minimum: 0, description: Minutos redondeados a dos decimales }
     Notification:
       type: object
       required: [id, ticketId, type, text, createdAt]

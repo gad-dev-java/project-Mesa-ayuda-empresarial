@@ -13,6 +13,11 @@ spring:
     url: ${TICKET_DB_URL:jdbc:postgresql://localhost:5432/ticket}
     username: ${TICKET_DB_USERNAME:helpdesk}
     password: ${TICKET_DB_PASSWORD:}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
   jpa:
     hibernate:
       ddl-auto: validate
