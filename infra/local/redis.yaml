@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: helpdesk-redis
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: helpdesk-redis }
+  template:
+    metadata:
+      labels: { app: helpdesk-redis }
+    spec:
+      containers:
+        - name: redis
+          image: redis:8.2.11@sha256:bb302517211721bf85ae3152b663c848a7cb36e79b02d69239ce20b5ddce95be
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+          ports: [{ containerPort: 6379 }]
+          resources:
+            requests: { memory: 64Mi }
+            limits: { memory: 128Mi }
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: helpdesk-redis
+spec:
+  selector: { app: helpdesk-redis }
+  ports: [{ port: 6379, targetPort: 6379 }]

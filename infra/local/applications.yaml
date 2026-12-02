@@ -85,6 +85,7 @@ spec:
             - { name: KAFKA_BOOTSTRAP_SERVERS, value: "helpdesk-kafka:9092" }
             - { name: OUTBOX_ENABLED, value: "true" }
             - { name: SLA_DETECTION_ENABLED, value: "true" }
+            - { name: REDIS_HOST, value: "helpdesk-redis" }
             - { name: ATTACHMENT_S3_INTERNAL_ENDPOINT, value: "http://helpdesk-seaweedfs:8333" }
             - { name: ATTACHMENT_S3_PUBLIC_ENDPOINT, value: "http://localhost:8333" }
             - name: ATTACHMENT_S3_ACCESS_KEY

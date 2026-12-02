@@ -1,6 +1,7 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.exception.AttachmentFailure;
+import dev.gad.helpdesk.ticket.application.exception.InvalidMetricsRangeException;
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidAssignmentException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketCommentException;
@@ -18,6 +19,12 @@ import java.time.Instant;
 
 @RestControllerAdvice
 public class TicketExceptionHandler {
+    @ExceptionHandler(InvalidMetricsRangeException.class)
+    ResponseEntity<ApiErrorResponse> invalidMetricsRange(InvalidMetricsRangeException error) {
+        return ResponseEntity.badRequest()
+                .body(new ApiErrorResponse("INVALID_METRICS_RANGE", error.getMessage(), Instant.now()));
+    }
+
     @ExceptionHandler(AttachmentFailure.class)
     ResponseEntity<ApiErrorResponse> attachmentFailure(AttachmentFailure error) {
         HttpStatus status = switch (error.reason()) {

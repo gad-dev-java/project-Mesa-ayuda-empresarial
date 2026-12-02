@@ -6,6 +6,7 @@ resources:
   - applications.yaml
   - kafka.yaml
   - seaweedfs.yaml
+  - redis.yaml
 configMapGenerator:
   - name: helpdesk-realm
     files:
