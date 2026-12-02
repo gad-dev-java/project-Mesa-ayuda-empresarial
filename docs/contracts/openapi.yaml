@@ -352,15 +352,20 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [attachmentId, uploadUrl, expiresAt]
+                required: [attachmentId, uploadUrl, uploadHeaders, expiresAt]
                 properties:
                   attachmentId: { type: string, format: uuid }
                   uploadUrl: { type: string, format: uri }
+                  uploadHeaders:
+                    type: object
+                    description: Cabeceras que el cliente debe enviar sin modificarlas en el PUT prefirmado.
+                    additionalProperties: { type: string }
                   expiresAt: { type: string, format: date-time }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
   /api/v1/tickets/{ticketId}/attachments/{attachmentId}/complete:
     post:
@@ -380,6 +385,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
   /api/v1/tickets/{ticketId}/attachments/{attachmentId}/download-url:
     get:
       tags: [Tickets]
@@ -682,6 +688,7 @@ components:
         sizeBytes: { type: integer, minimum: 0 }
         state: { type: string, enum: [PENDING, READY] }
         thumbnailAvailable: { type: boolean }
+        thumbnailUrl: { type: string, format: uri, description: URL temporal cuando existe la miniatura }
         createdAt: { type: string, format: date-time }
     HistoryItem:
       type: object

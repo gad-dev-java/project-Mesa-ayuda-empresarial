@@ -2,6 +2,7 @@ package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.dto.CreateTicketCommand;
 import dev.gad.helpdesk.ticket.application.dto.AddCommentCommand;
+import dev.gad.helpdesk.ticket.application.dto.AttachmentView;
 import dev.gad.helpdesk.ticket.application.dto.AssignTicketCommand;
 import dev.gad.helpdesk.ticket.application.dto.Technician;
 import dev.gad.helpdesk.ticket.application.dto.TransitionTicketCommand;
@@ -14,6 +15,7 @@ import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
 import dev.gad.helpdesk.ticket.domain.models.TicketComment;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AddCommentRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.CommentResponse;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.AttachmentResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.TransitionTicketRequest;
@@ -24,6 +26,7 @@ import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.Tick
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.TechnicianResponse;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
 import java.util.List;
@@ -36,6 +39,9 @@ public interface TicketWebMapper {
     TechnicianResponse toResponse(Technician technician);
 
     CommentResponse toResponse(TicketComment comment);
+
+    @Mapping(target = "state", constant = "READY")
+    AttachmentResponse toResponse(AttachmentView attachment);
 
     default AddCommentCommand toCommand(UUID ticketId, AddCommentRequest request) {
         return new AddCommentCommand(ticketId, request.body(), request.visibility());
@@ -59,6 +65,10 @@ public interface TicketWebMapper {
     }
 
     default TicketDetailResponse toResponse(TicketDetailView detail) {
+        return toResponse(detail, List.of());
+    }
+
+    default TicketDetailResponse toResponse(TicketDetailView detail, List<AttachmentView> attachments) {
         TicketSummaryView ticket = detail.summary();
         return new TicketDetailResponse(
                 ticket.id(), ticket.title(), detail.description(), ticket.status(),
@@ -66,7 +76,8 @@ public interface TicketWebMapper {
                 ticket.createdAt(), ticket.responseDueAt(), ticket.resolutionDueAt(),
                 ticket.firstRespondedAt(), ticket.resolvedAt(), ticket.responseBreached(),
                 ticket.resolutionBreached(), ticket.version(),
-                detail.comments().stream().map(this::toResponse).toList(), List.of(),
+                detail.comments().stream().map(this::toResponse).toList(),
+                attachments.stream().map(this::toResponse).toList(),
                 detail.history().stream()
                         .map(history -> new HistoryItemResponse(
                                 history.id(), history.action(), history.actorId(),

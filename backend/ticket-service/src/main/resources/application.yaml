@@ -24,6 +24,14 @@ spring:
           issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/helpdesk}
           jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/helpdesk/protocol/openid-connect/certs}
 helpdesk:
+  attachments:
+    region: ${ATTACHMENT_S3_REGION:us-east-1}
+    internal-endpoint: ${ATTACHMENT_S3_INTERNAL_ENDPOINT:http://localhost:8333}
+    public-endpoint: ${ATTACHMENT_S3_PUBLIC_ENDPOINT:http://localhost:8333}
+    originals-bucket: ${ATTACHMENT_ORIGINALS_BUCKET:helpdesk-originals}
+    thumbnails-bucket: ${ATTACHMENT_THUMBNAILS_BUCKET:helpdesk-thumbnails}
+    access-key: ${ATTACHMENT_S3_ACCESS_KEY:}
+    secret-key: ${ATTACHMENT_S3_SECRET_KEY:}
   outbox:
     enabled: ${OUTBOX_ENABLED:false}
     fixed-delay-ms: ${OUTBOX_FIXED_DELAY_MS:2000}

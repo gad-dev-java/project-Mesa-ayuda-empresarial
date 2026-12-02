@@ -273,10 +273,13 @@ erDiagram
     uuid uploader_id
     string original_name
     string content_type
-    long size_bytes
+    long declared_size
+    long actual_size
     string object_key
     string state
     datetime created_at
+    datetime upload_expires_at
+    datetime ready_at
   }
   TICKET_HISTORY {
     uuid id PK
@@ -307,7 +310,7 @@ erDiagram
   }
 ```
 
-`IDEMPOTENCY_REQUEST` tiene restricción única `(user_id, operation, request_key)`; repetir la misma solicitud devuelve el resultado guardado y reutilizar la clave con otro contenido devuelve 409. `notification-service` posee una base lógica distinta: `notification(id, recipient_id, ticket_id, event_id, type, text, read_at, created_at)` y `processed_event(event_id, processed_at)`. Los identificadores de usuario proceden de Keycloak; ninguna base local guarda contraseñas de usuarios de la aplicación. Keycloak usa su propia base lógica. Flyway aplica `V1` a `V5` en tickets y `V1` en notificaciones; nunca se edita una migración ya aplicada.
+`IDEMPOTENCY_REQUEST` tiene restricción única `(user_id, operation, request_key)`; repetir la misma solicitud devuelve el resultado guardado y reutilizar la clave con otro contenido devuelve 409. `notification-service` posee una base lógica distinta: `notification(id, recipient_id, ticket_id, event_id, type, text, read_at, created_at)` y `processed_event(event_id, processed_at)`. Los identificadores de usuario proceden de Keycloak; ninguna base local guarda contraseñas de usuarios de la aplicación. Keycloak usa su propia base lógica. Flyway aplica `V1` a `V6` en tickets y `V1` en notificaciones; nunca se edita una migración ya aplicada.
 
 HU-03 reserva la clave de idempotencia en PostgreSQL dentro de la misma transacción que inserta ticket, historial y evento outbox. La restricción única serializa reintentos concurrentes del mismo usuario y clave; un contenido distinto devuelve 409. Se precargan cuatro políticas SLA para calcular los vencimientos con un reloj inyectable y guardar minutos y fechas como snapshot. HU-08 publica el outbox en segundo plano; crear un ticket no requiere Kafka.
 
@@ -318,6 +321,7 @@ HU-03 reserva la clave de idempotencia en PostgreSQL dentro de la misma transacc
 - Los tokens JWT se validan en gateway y servicios; el servicio comprueba pertenencia y rol. Angular no decide permisos de negocio.
 - Deshabilitar un usuario en Keycloak bloquea nuevos inicios de sesión. Un JWT ya emitido puede seguir siendo válido hasta su expiración; el realm local usa un plazo corto y la interfaz exige iniciar sesión de nuevo al expirar.
 - Las URLs prefirmadas se emiten solo después de validar identidad, ticket, tipo y tamaño solicitado. Antes de marcar un adjunto como listo, el backend consulta el objeto y vuelve a comprobar tipo y tamaño reales; si no cumplen, rechaza y elimina el objeto. Los buckets de entrada y miniaturas son distintos para evitar invocaciones recursivas.
+- HU-09 reserva hasta cinco adjuntos `READY` o `PENDING` no expirados por ticket. La subida usa URL PUT de cinco minutos con `Content-Type` firmado; completar comprueba HEAD, tamaño, MIME y firma del archivo antes de marcar `READY`. La URL GET dura dos minutos. Una miniatura ausente o fallida no oculta el original. La invocación SAM local es explícita; el disparador automático se probará con AWS real en el hito 7.
 - Variables locales: URL de Keycloak, credencial del cliente de lectura del directorio, JDBC por servicio, Kafka bootstrap, Redis, endpoint SeaweedFS/S3, nombres de buckets y credenciales de desarrollo. Se documentarán en un archivo de ejemplo, sin secretos reales. En AWS se usarían IAM y Secrets Manager. Nunca se versionan claves AWS, tokens ni contraseñas reales.
 - Local: Minikube, un broker Kafka, una instancia PostgreSQL con bases separadas y SeaweedFS. Lambda se prueba con SAM CLI y evento S3 reproducible. La prueba real en AWS es independiente y temporal.
 
