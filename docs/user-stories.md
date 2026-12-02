@@ -264,18 +264,18 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] el backend autoriza la solicitud y entrega una URL prefirmada.
-- [ ] el navegador sube el objeto.
-- [ ] el backend verifica su existencia antes de registrar el adjunto como listo.
-- [ ] PNG/JPEG generan miniatura asíncrona mediante la función.
-- [ ] la descarga exige autorización y usa URL temporal.
+- [x] el backend autoriza la solicitud y entrega una URL prefirmada.
+- [x] el navegador sube el objeto.
+- [x] el backend verifica su existencia antes de registrar el adjunto como listo.
+- [x] PNG/JPEG generan miniatura asíncrona mediante la función.
+- [x] la descarga exige autorización y usa URL temporal.
 
 **Casos borde y errores**
 
-- [ ] archivo mayor de 10 MiB, formato distinto de PNG/JPEG/PDF o sexto adjunto devuelve 422.
-- [ ] una URL expirada requiere otra.
-- [ ] una carga incompleta no aparece como adjunto listo.
-- [ ] un error de miniatura no elimina el original.
+- [x] archivo mayor de 10 MiB, formato distinto de PNG/JPEG/PDF o sexto adjunto devuelve 422.
+- [x] una URL expirada requiere otra.
+- [x] una carga incompleta no aparece como adjunto listo.
+- [x] un error de miniatura no elimina el original.
 
 **Alcance técnico por capa**
 

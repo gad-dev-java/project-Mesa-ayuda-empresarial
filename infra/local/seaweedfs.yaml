@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: helpdesk-seaweedfs-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 2Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: helpdesk-seaweedfs
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: helpdesk-seaweedfs }
+  template:
+    metadata:
+      labels: { app: helpdesk-seaweedfs }
+    spec:
+      containers:
+        - name: seaweedfs
+          image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+          command: ["weed"]
+          args:
+            - server
+            - -dir=/data
+            - -filer
+            - -s3
+            - -s3.port=8333
+            - -volume.max=24
+            - -master.volumeSizeLimitMB=32
+          ports:
+            - { containerPort: 8333, name: s3 }
+          resources:
+            requests: { memory: 256Mi }
+            limits: { memory: 768Mi }
+          readinessProbe:
+            tcpSocket: { port: 8333 }
+            periodSeconds: 5
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: s3-access-key } }
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: helpdesk-local-secrets, key: s3-secret-key } }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: helpdesk-seaweedfs-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: helpdesk-seaweedfs
+spec:
+  selector: { app: helpdesk-seaweedfs }
+  type: NodePort
+  ports: [{ port: 8333, targetPort: 8333, nodePort: 30833 }]

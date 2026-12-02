@@ -5,6 +5,7 @@ import dev.gad.helpdesk.ticket.application.port.in.AddTicketCommentUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.AssignTicketUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.CreateTicketUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.QueryTicketsUseCase;
+import dev.gad.helpdesk.ticket.application.port.in.ManageAttachmentsUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.TransitionTicketUseCase;
 import dev.gad.helpdesk.ticket.domain.models.Priority;
 import dev.gad.helpdesk.ticket.domain.models.TicketStatus;
@@ -40,17 +41,19 @@ public class TicketController {
     private final AssignTicketUseCase assignments;
     private final TransitionTicketUseCase transitions;
     private final AddTicketCommentUseCase comments;
+    private final ManageAttachmentsUseCase attachments;
     private final TicketWebMapper mapper;
 
     public TicketController(CreateTicketUseCase service, QueryTicketsUseCase queries,
             AssignTicketUseCase assignments, TransitionTicketUseCase transitions,
-            AddTicketCommentUseCase comments,
+            AddTicketCommentUseCase comments, ManageAttachmentsUseCase attachments,
             TicketWebMapper mapper) {
         this.service = service;
         this.queries = queries;
         this.assignments = assignments;
         this.transitions = transitions;
         this.comments = comments;
+        this.attachments = attachments;
         this.mapper = mapper;
     }
 
@@ -69,9 +72,10 @@ public class TicketController {
             @Valid @RequestBody TransitionTicketRequest request,
             @RequestHeader("Idempotency-Key") String key,
             Authentication authentication) {
-        return mapper.toResponse(transitions.transition(
+        var updated = transitions.transition(
                 mapper.toCommand(ticketId, request), key,
-                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
+                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication));
+        return detailWithAttachments(updated.summary().id(), authentication);
     }
 
     @PostMapping("/{ticketId}/assign")
@@ -80,9 +84,10 @@ public class TicketController {
             @Valid @RequestBody AssignTicketRequest request,
             @RequestHeader("Idempotency-Key") String key,
             Authentication authentication) {
-        return mapper.toResponse(assignments.assign(
+        var updated = assignments.assign(
                 mapper.toCommand(ticketId, request), key,
-                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
+                JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication));
+        return detailWithAttachments(updated.summary().id(), authentication);
     }
 
     @GetMapping
@@ -101,8 +106,14 @@ public class TicketController {
 
     @GetMapping("/{ticketId}")
     public TicketDetailResponse get(@PathVariable UUID ticketId, Authentication authentication) {
-        return mapper.toResponse(
-                queries.get(ticketId, JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
+        return detailWithAttachments(ticketId, authentication);
+    }
+
+    private TicketDetailResponse detailWithAttachments(UUID ticketId, Authentication authentication) {
+        UUID actorId = JwtPrincipal.id(authentication);
+        var roles = JwtPrincipal.roles(authentication);
+        return mapper.toResponse(queries.get(ticketId, actorId, roles),
+                attachments.listReady(ticketId, actorId, roles));
     }
 
     @PostMapping

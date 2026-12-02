@@ -27,6 +27,9 @@ Estado: selección verificada el 2026-11-27. HU-01 materializa la base Maven y A
 | SeaweedFS | 4.55 | Imagen oficial `chrislusf/seaweedfs:4.55`, solo para S3 compatible local. |
 | Minikube | 1.39.0 | Clúster local; Kubernetes 1.37.0 como versión objetivo. |
 | AWS Lambda | Runtime `nodejs24.x` | La función se escribe en TypeScript 5.9.3 y se empaqueta como JavaScript. El parche del runtime lo gestiona AWS. |
+| AWS SDK for Java S3 | 2.59.13 | Cliente S3 y URLs prefirmadas del servicio de tickets en HU-09. |
+| AWS SDK for JavaScript S3 | 3.1182.0 | Lectura de originales y escritura de miniaturas en Lambda. |
+| Jimp / esbuild | 2.2.2 / 0.28.2 | Redimensionado y empaquetado de Lambda con SAM. |
 
 No se fija una versión separada para Spring Security, Spring Data JPA, Spring Data Redis, Spring for Apache Kafka, Flyway, controlador PostgreSQL, JUnit, Mockito ni Testcontainers: se toma la versión administrada por el BOM de Spring Boot 4.1.3. Ese BOM administra JUnit Jupiter 6.0.3, por lo que las pruebas usarán JUnit 6 y no se añadirá un BOM de JUnit independiente. El broker Kafka y su cliente Java no necesitan compartir el mismo número de versión; las pruebas de integración verificarán el protocolo realmente usado. Las dependencias directas de npm se guardarán con versiones exactas y `package-lock.json`; los contenedores se fijarán además por digest al crear los manifiestos.
 
