@@ -30,4 +30,4 @@ npm run test --prefix .\frontend -- --watch=false
 npm run build --prefix .\frontend
 ```
 
-El smoke crea un ticket, comprueba el 404 de un técnico ajeno, asigna, cambia de estado, añade una nota interna y una primera respuesta pública, repite la clave de idempotencia y compara ambas vistas del historial. Restaura el acceso directo temporal del cliente OIDC al terminar. La prueba de integración `NotificationIT` cubre el `eventId` duplicado en Kafka. El cambio real de prioridad pertenece a HU-14; su entrada `PRIORITY_CHANGED` ya se puede leer y mostrar cuando esa historia la escriba. El detector de HU-11 ya aporta incumplimientos SLA.
+El smoke crea un ticket, comprueba el 404 de un técnico ajeno, asigna, cambia de estado, añade una nota interna y una primera respuesta pública, repite la clave de idempotencia y compara ambas vistas del historial. Restaura el acceso directo temporal del cliente OIDC al terminar. La prueba de integración `NotificationIT` cubre el `eventId` duplicado en Kafka. HU-14 añade entradas reales `PRIORITY_CHANGED`; su prueba local está en `docs/hu-14-local.md`. El detector de HU-11 aporta incumplimientos SLA.

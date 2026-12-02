@@ -3,6 +3,7 @@ package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 import dev.gad.helpdesk.ticket.application.dto.TicketQuery;
 import dev.gad.helpdesk.ticket.application.port.in.AddTicketCommentUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.AssignTicketUseCase;
+import dev.gad.helpdesk.ticket.application.port.in.ChangeTicketPriorityUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.CreateTicketUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.QueryTicketsUseCase;
 import dev.gad.helpdesk.ticket.application.port.in.ManageAttachmentsUseCase;
@@ -11,6 +12,7 @@ import dev.gad.helpdesk.ticket.domain.models.Priority;
 import dev.gad.helpdesk.ticket.domain.models.TicketStatus;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AssignTicketRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.ChangePriorityRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.TransitionTicketRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AddCommentRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.CommentResponse;
@@ -23,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -39,18 +42,21 @@ public class TicketController {
     private final CreateTicketUseCase service;
     private final QueryTicketsUseCase queries;
     private final AssignTicketUseCase assignments;
+    private final ChangeTicketPriorityUseCase priorities;
     private final TransitionTicketUseCase transitions;
     private final AddTicketCommentUseCase comments;
     private final ManageAttachmentsUseCase attachments;
     private final TicketWebMapper mapper;
 
     public TicketController(CreateTicketUseCase service, QueryTicketsUseCase queries,
-            AssignTicketUseCase assignments, TransitionTicketUseCase transitions,
+            AssignTicketUseCase assignments, ChangeTicketPriorityUseCase priorities,
+            TransitionTicketUseCase transitions,
             AddTicketCommentUseCase comments, ManageAttachmentsUseCase attachments,
             TicketWebMapper mapper) {
         this.service = service;
         this.queries = queries;
         this.assignments = assignments;
+        this.priorities = priorities;
         this.transitions = transitions;
         this.comments = comments;
         this.attachments = attachments;
@@ -88,6 +94,18 @@ public class TicketController {
                 mapper.toCommand(ticketId, request), key,
                 JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication));
         return detailWithAttachments(updated.summary().id(), authentication);
+    }
+
+    @PatchMapping("/{ticketId}/priority")
+    public TicketDetailResponse changePriority(
+            @PathVariable UUID ticketId,
+            @Valid @RequestBody ChangePriorityRequest request,
+            @RequestHeader("Idempotency-Key") String key,
+            Authentication authentication) {
+        UUID actorId = JwtPrincipal.id(authentication);
+        var roles = JwtPrincipal.roles(authentication);
+        var result = priorities.changePriority(mapper.toCommand(ticketId, request), key, actorId, roles);
+        return mapper.toResponse(result, attachments.listReady(ticketId, actorId, roles));
     }
 
     @GetMapping

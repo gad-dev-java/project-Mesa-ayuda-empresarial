@@ -142,6 +142,20 @@ export class TicketApiService {
     );
   }
 
+  changePriority(
+    id: string,
+    priority: TicketPriority,
+    reason: string,
+    expectedVersion: number,
+    idempotencyKey: string,
+  ) {
+    return this.http.patch<TicketDetail>(
+      `${this.url}/${encodeURIComponent(id)}/priority`,
+      { priority, reason, expectedVersion },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
   transition(
     id: string,
     newStatus: TicketStatus,

@@ -4,6 +4,7 @@ import dev.gad.helpdesk.ticket.application.exception.AttachmentFailure;
 import dev.gad.helpdesk.ticket.application.exception.InvalidMetricsRangeException;
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidAssignmentException;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidPriorityChangeException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketCommentException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidSlaPolicyException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketException;
@@ -54,7 +55,7 @@ public class TicketExceptionHandler {
                     case INVALID_REQUESTER -> HttpStatus.UNAUTHORIZED;
                     case INACTIVE_CATEGORY, INVALID_TECHNICIAN -> HttpStatus.UNPROCESSABLE_CONTENT;
                     case IDEMPOTENCY_CONFLICT, INCOMPLETE_IDEMPOTENCY, ASSIGNMENT_CONFLICT,
-                            TRANSITION_CONFLICT, COMMENT_CONFLICT ->
+                            TRANSITION_CONFLICT, PRIORITY_CONFLICT, COMMENT_CONFLICT ->
                             HttpStatus.CONFLICT;
                     case MISSING_SLA_POLICY, DIRECTORY_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
                     case NOT_FOUND -> HttpStatus.NOT_FOUND;
@@ -82,6 +83,12 @@ public class TicketExceptionHandler {
     ResponseEntity<ApiErrorResponse> invalidTransition(InvalidTicketTransitionException error) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiErrorResponse("TRANSITION_CONFLICT", error.getMessage(), Instant.now()));
+    }
+
+    @ExceptionHandler(InvalidPriorityChangeException.class)
+    ResponseEntity<ApiErrorResponse> invalidPriorityChange(InvalidPriorityChangeException error) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiErrorResponse("PRIORITY_CONFLICT", error.getMessage(), Instant.now()));
     }
 
     @ExceptionHandler(InvalidTicketCommentException.class)

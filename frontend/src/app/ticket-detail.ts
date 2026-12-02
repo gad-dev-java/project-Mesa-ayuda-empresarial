@@ -9,6 +9,7 @@ import {
   TicketApiService,
   TicketDetail as TicketDetailModel,
   TicketHistoryItem,
+  TicketPriority,
   Technician,
   TicketStatus,
 } from './ticket-api.service';
@@ -38,7 +39,47 @@ interface TransitionAction {
         Resolución, vence: {{ item.resolutionDueAt | date: 'medium' }} ·
         {{ resolutionStatus(item) }}
       </p>
+      <p>Los plazos SLA mostrados son los fijados al crear el ticket.</p>
       @if (isAdmin()) {
+        @if (item.status !== 'CLOSED') {
+          <section aria-label="Cambiar prioridad del ticket">
+            <h2>Cambiar prioridad</h2>
+            @if (priorityError()) {
+              <p role="alert">{{ priorityError() }}</p>
+            }
+            @if (prioritySuccess()) {
+              <p role="status">{{ prioritySuccess() }}</p>
+            }
+            <label for="new-priority">Nueva prioridad</label>
+            <select
+              #priorityInput
+              id="new-priority"
+              [value]="selectedPriority()"
+              (change)="selectedPriority.set(asPriority(priorityInput.value))"
+              [disabled]="prioritySaving()"
+            >
+              <option value="LOW">Baja</option>
+              <option value="MEDIUM">Media</option>
+              <option value="HIGH">Alta</option>
+              <option value="CRITICAL">Crítica</option>
+            </select>
+            <label for="priority-reason">Motivo</label>
+            <textarea
+              #priorityReasonInput
+              id="priority-reason"
+              maxlength="500"
+              [value]="priorityReason()"
+              (input)="priorityReason.set(priorityReasonInput.value)"
+            ></textarea>
+            <button
+              type="button"
+              (click)="changePriority()"
+              [disabled]="prioritySaving() || selectedPriority() === item.priority || !priorityReason().trim()"
+            >
+              {{ prioritySaving() ? 'Guardando…' : 'Guardar prioridad' }}
+            </button>
+          </section>
+        }
         <section aria-label="Asignación de técnico">
           <h2>{{ item.assigneeId ? 'Reasignar técnico' : 'Asignar técnico' }}</h2>
           @if (assignmentError()) {
@@ -227,6 +268,11 @@ export class TicketDetail implements OnInit {
   protected readonly assignmentSuccess = signal('');
   protected readonly assigning = signal(false);
   protected readonly selectedTechnician = signal('');
+  protected readonly selectedPriority = signal<TicketPriority>('MEDIUM');
+  protected readonly priorityReason = signal('');
+  protected readonly prioritySaving = signal(false);
+  protected readonly priorityError = signal('');
+  protected readonly prioritySuccess = signal('');
   protected readonly transitionReason = signal('');
   protected readonly transitionError = signal('');
   protected readonly transitionSuccess = signal('');
@@ -290,6 +336,10 @@ export class TicketDetail implements OnInit {
     return this.auth.session()?.roles.includes('ADMIN') ?? false;
   }
 
+  protected asPriority(value: string): TicketPriority {
+    return value as TicketPriority;
+  }
+
   protected transitionActions(): TransitionAction[] {
     const item = this.ticket();
     const session = this.auth.session();
@@ -331,6 +381,7 @@ export class TicketDetail implements OnInit {
     try {
       const item = await firstValueFrom(this.api.get(id));
       this.ticket.set(item);
+      this.selectedPriority.set(item.priority);
       this.selectedTechnician.set(item.assigneeId ?? '');
       if (this.isAdmin()) {
         this.technicians.set(await firstValueFrom(this.api.technicians()));
@@ -367,6 +418,34 @@ export class TicketDetail implements OnInit {
       );
     } finally {
       this.assigning.set(false);
+    }
+  }
+
+  protected async changePriority(): Promise<void> {
+    const item = this.ticket();
+    const reason = this.priorityReason().trim();
+    if (!item || !this.isAdmin() || item.status === 'CLOSED' || this.prioritySaving()
+      || this.selectedPriority() === item.priority || !reason) return;
+    this.priorityError.set('');
+    this.prioritySuccess.set('');
+    this.prioritySaving.set(true);
+    try {
+      const updated = await firstValueFrom(this.api.changePriority(
+        item.id, this.selectedPriority(), reason, item.version, crypto.randomUUID(),
+      ));
+      this.ticket.set(updated);
+      this.selectedPriority.set(updated.priority);
+      this.priorityReason.set('');
+      this.prioritySuccess.set('Prioridad actualizada. Los plazos SLA originales se conservan.');
+    } catch (failure: unknown) {
+      const status = failure instanceof HttpErrorResponse ? failure.status : 0;
+      this.priorityError.set(status === 409
+        ? 'El ticket cambió o está cerrado. Recarga la página.'
+        : status === 403 ? 'No tienes permiso para cambiar la prioridad.'
+          : status === 400 ? 'Indica una prioridad y un motivo válido.'
+            : 'No se pudo cambiar la prioridad.');
+    } finally {
+      this.prioritySaving.set(false);
     }
   }
 

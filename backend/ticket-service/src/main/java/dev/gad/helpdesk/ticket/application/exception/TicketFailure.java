@@ -41,6 +41,12 @@ public final class TicketFailure extends RuntimeException {
                 "El ticket cambió durante la transición");
     }
 
+    public static TicketFailure priorityConflict() {
+        return new TicketFailure(
+                TicketFailureReason.PRIORITY_CONFLICT,
+                "El ticket cambió durante la actualización de prioridad");
+    }
+
     public static TicketFailure commentConflict() {
         return new TicketFailure(TicketFailureReason.COMMENT_CONFLICT, "El ticket está cerrado");
     }

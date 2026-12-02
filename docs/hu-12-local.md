@@ -31,4 +31,4 @@ npm run build --prefix .\frontend
 
 El smoke crea un ticket con plazos SLA temporales de 1 y 2 minutos, compara el tablero antes y después de crear, vencer y resolver, comprueba una lectura desde caché y detiene Redis temporalmente para verificar la consulta directa a PostgreSQL. Restaura Redis, la política HIGH y la configuración de Keycloak. Puede tardar unos cuatro minutos. La vista ADMIN está en `http://localhost:4200/admin/metrics` después de `npm start --prefix .\frontend`.
 
-HU-14 añadirá el endpoint para cambiar prioridad. La migración V8 ya invalida la caché cuando cambia `ticket.priority`; la prueba de integración de HU-12 lo comprueba mediante una escritura de prueba en PostgreSQL, sin implementar HU-14.
+HU-14 usa el endpoint de cambio de prioridad y la revisión de la migración V8 para invalidar la caché tras un cambio real. `docs/hu-14-local.md` describe su smoke específico.

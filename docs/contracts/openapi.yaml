@@ -187,7 +187,7 @@ paths:
         Un ticket inexistente o ajeno devuelve 404. El historial es de solo lectura,
         se ordena por createdAt e id ascendentes y registra creación, asignación,
         transición, comentarios, primera respuesta e incumplimientos SLA. Los cambios
-        de prioridad aparecerán cuando se implemente HU-14. Las notas internas y sus
+        de prioridad aparecen como PRIORITY_CHANGED. Las notas internas y sus
         entradas de historial solo son visibles para administradores y el técnico asignado.
       operationId: getTicket
       parameters:
@@ -271,22 +271,30 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /api/v1/tickets/{ticketId}/priority:
-    put:
+    patch:
       tags: [Tickets]
       summary: Cambia prioridad con motivo (ADMIN)
+      description: >-
+        Exige la versión consultada. Un cambio incrementa la versión y registra
+        PRIORITY_CHANGED con motivo; conserva los plazos SLA originales. La misma
+        prioridad devuelve el detalle sin escribir historial ni cambiar versión.
+        Un ticket cerrado o una versión obsoleta devuelve 409. Repetir la misma
+        clave y solicitud devuelve la respuesta guardada.
       operationId: changePriority
       parameters:
         - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [priority, reason]
+              required: [priority, reason, expectedVersion]
               properties:
                 priority: { $ref: '#/components/schemas/Priority' }
-                reason: { type: string, minLength: 1, maxLength: 500 }
+                reason: { type: string, minLength: 1, maxLength: 500, description: No se admite texto solo en blanco; se recortan los extremos }
+                expectedVersion: { type: integer, minimum: 0 }
       responses:
         '200':
           description: Ticket actualizado
