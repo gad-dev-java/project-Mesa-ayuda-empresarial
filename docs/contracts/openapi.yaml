@@ -405,7 +405,7 @@ paths:
   /api/v1/sla-policies:
     get:
       tags: [SLA]
-      summary: Lista políticas SLA
+      summary: Lista políticas SLA (ADMIN)
       operationId: listSlaPolicies
       responses:
         '200':
@@ -416,6 +416,7 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/SlaPolicy' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/v1/sla-policies/{priority}:
     put:
       tags: [SLA]
@@ -435,7 +436,10 @@ paths:
               required: [responseMinutes, resolutionMinutes]
               properties:
                 responseMinutes: { type: integer, minimum: 1 }
-                resolutionMinutes: { type: integer, minimum: 1 }
+                resolutionMinutes:
+                  type: integer
+                  minimum: 1
+                  description: Debe ser mayor o igual que responseMinutes.
       responses:
         '200':
           description: Política actualizada
@@ -629,8 +633,14 @@ components:
         requesterId: { type: string, format: uuid }
         assigneeId: { type: [string, 'null'], format: uuid }
         createdAt: { type: string, format: date-time }
-        responseDueAt: { type: string, format: date-time }
-        resolutionDueAt: { type: string, format: date-time }
+        responseDueAt:
+          type: string
+          format: date-time
+          description: Snapshot calculado con la política vigente al crear el ticket; no cambia al editarla.
+        resolutionDueAt:
+          type: string
+          format: date-time
+          description: Snapshot calculado con la política vigente al crear el ticket; no cambia al editarla.
         firstRespondedAt: { type: [string, 'null'], format: date-time }
         resolvedAt: { type: [string, 'null'], format: date-time }
         responseBreached: { type: boolean }

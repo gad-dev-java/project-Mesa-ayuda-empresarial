@@ -1,10 +1,11 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
-import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidAssignmentException;
-import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketTransitionException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketCommentException;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidSlaPolicyException;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketException;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketTransitionException;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.ApiErrorResponse;
 
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,12 @@ import java.time.Instant;
 
 @RestControllerAdvice
 public class TicketExceptionHandler {
+    @ExceptionHandler(InvalidSlaPolicyException.class)
+    ResponseEntity<ApiErrorResponse> invalidSlaPolicy(InvalidSlaPolicyException error) {
+        return ResponseEntity.badRequest()
+                .body(new ApiErrorResponse("INVALID_SLA_POLICY", error.getMessage(), Instant.now()));
+    }
+
     @ExceptionHandler(TicketFailure.class)
     ResponseEntity<ApiErrorResponse> ticketFailure(TicketFailure error) {
         HttpStatus status =

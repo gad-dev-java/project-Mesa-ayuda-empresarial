@@ -28,6 +28,10 @@ spring:
               uri: ${TICKET_SERVICE_URI:http://localhost:8082}
               predicates:
                 - Path=/api/v1/technicians
+            - id: sla-policies
+              uri: ${TICKET_SERVICE_URI:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/sla-policies,/api/v1/sla-policies/*
             - id: notifications
               uri: ${NOTIFICATION_SERVICE_URI:http://localhost:8083}
               predicates:

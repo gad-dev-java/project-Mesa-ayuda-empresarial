@@ -30,6 +30,8 @@ export interface TicketSummary {
   createdAt: string;
   responseDueAt: string;
   resolutionDueAt: string;
+  firstRespondedAt?: string | null;
+  resolvedAt?: string | null;
 }
 
 export interface TicketHistoryItem {

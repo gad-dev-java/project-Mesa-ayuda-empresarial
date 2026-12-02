@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from './auth.service';
+import { slaStatus } from './sla-status';
 import {
   TicketApiService,
   TicketDetail as TicketDetailModel,
@@ -28,8 +29,14 @@ interface TransitionAction {
       <p>Estado: {{ item.status }} · Prioridad: {{ item.priority }}</p>
       <p>{{ item.description }}</p>
       <p>Creado: {{ item.createdAt | date: 'medium' }}</p>
-      <p>Primera respuesta: {{ item.responseDueAt | date: 'medium' }}</p>
-      <p>Resolución: {{ item.resolutionDueAt | date: 'medium' }}</p>
+      <p>
+        Primera respuesta, vence: {{ item.responseDueAt | date: 'medium' }} ·
+        {{ responseStatus(item) }}
+      </p>
+      <p>
+        Resolución, vence: {{ item.resolutionDueAt | date: 'medium' }} ·
+        {{ resolutionStatus(item) }}
+      </p>
       @if (isAdmin()) {
         <section aria-label="Asignación de técnico">
           <h2>{{ item.assigneeId ? 'Reasignar técnico' : 'Asignar técnico' }}</h2>
@@ -170,6 +177,7 @@ interface TransitionAction {
   `,
 })
 export class TicketDetail implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(TicketApiService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
@@ -179,6 +187,7 @@ export class TicketDetail implements OnInit {
   protected readonly commentError = signal('');
   protected readonly commentSuccess = signal('');
   protected readonly ticket = signal<TicketDetailModel | null>(null);
+  protected readonly now = signal(Date.now());
   protected readonly error = signal('');
   protected readonly technicians = signal<Technician[]>([]);
   protected readonly assignmentError = signal('');
@@ -189,6 +198,19 @@ export class TicketDetail implements OnInit {
   protected readonly transitionError = signal('');
   protected readonly transitionSuccess = signal('');
   protected readonly transitioning = signal(false);
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 60_000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
+
+  protected responseStatus(item: TicketDetailModel): string {
+    return slaStatus(item.responseDueAt, item.firstRespondedAt, this.now());
+  }
+
+  protected resolutionStatus(item: TicketDetailModel): string {
+    return slaStatus(item.resolutionDueAt, item.resolvedAt, this.now());
+  }
 
   protected isAdmin(): boolean {
     return this.auth.session()?.roles.includes('ADMIN') ?? false;
