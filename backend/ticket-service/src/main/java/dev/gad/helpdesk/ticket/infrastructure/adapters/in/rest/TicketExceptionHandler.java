@@ -1,5 +1,6 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
+import dev.gad.helpdesk.ticket.application.exception.AttachmentFailure;
 import dev.gad.helpdesk.ticket.application.exception.TicketFailure;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidAssignmentException;
 import dev.gad.helpdesk.ticket.domain.exception.InvalidTicketCommentException;
@@ -17,6 +18,20 @@ import java.time.Instant;
 
 @RestControllerAdvice
 public class TicketExceptionHandler {
+    @ExceptionHandler(AttachmentFailure.class)
+    ResponseEntity<ApiErrorResponse> attachmentFailure(AttachmentFailure error) {
+        HttpStatus status = switch (error.reason()) {
+            case INVALID_INPUT -> HttpStatus.BAD_REQUEST;
+            case UNPROCESSABLE -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case CONFLICT -> HttpStatus.CONFLICT;
+            case STORAGE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+        };
+        return ResponseEntity.status(status).body(new ApiErrorResponse(
+                error.reason().name(), error.getMessage(), Instant.now()));
+    }
+
     @ExceptionHandler(InvalidSlaPolicyException.class)
     ResponseEntity<ApiErrorResponse> invalidSlaPolicy(InvalidSlaPolicyException error) {
         return ResponseEntity.badRequest()
