@@ -374,11 +374,11 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] el historial ordena creación, asignación, cambio de prioridad, transición, respuesta e incumplimiento SLA por fecha.
+- [x] el historial ordena creación, asignación, cambio de prioridad, transición, respuesta e incumplimiento SLA por fecha.
 - [x] los registros no se editan desde la API.
 - [x] las notas internas no se revelan al solicitante.
 
-La primera casilla queda pendiente de la escritura real de `PRIORITY_CHANGED` en HU-14. HU-13 ya ordena y presenta esa acción cuando existe; HU-11 ya escribe los incumplimientos SLA.
+HU-14 escribe `PRIORITY_CHANGED` y HU-11 escribe los incumplimientos SLA; HU-13 ordena y presenta ambas acciones.
 
 **Casos borde y errores**
 
@@ -402,16 +402,16 @@ La primera casilla queda pendiente de la escritura real de `PRIORITY_CHANGED` en
 
 **Criterios de aceptación**
 
-- [ ] el cambio queda en historial y actualiza métricas.
-- [ ] los plazos SLA ya fijados no se recalculan automáticamente, para conservar trazabilidad.
-- [ ] el detalle muestra prioridad actual y plazos originales.
+- [x] el cambio queda en historial y actualiza métricas.
+- [x] los plazos SLA ya fijados no se recalculan automáticamente, para conservar trazabilidad.
+- [x] el detalle muestra prioridad actual y plazos originales.
 
 **Casos borde y errores**
 
-- [ ] prioridad igual a la actual no crea cambio.
-- [ ] motivo vacío devuelve 400.
-- [ ] ticket cerrado devuelve 409.
-- [ ] un no administrador recibe 403.
+- [x] prioridad igual a la actual no crea cambio.
+- [x] motivo vacío devuelve 400.
+- [x] ticket cerrado devuelve 409.
+- [x] un no administrador recibe 403.
 
 **Alcance técnico por capa**
 

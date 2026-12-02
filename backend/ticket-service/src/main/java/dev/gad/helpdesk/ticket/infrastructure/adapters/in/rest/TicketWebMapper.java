@@ -1,6 +1,7 @@
 package dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest;
 
 import dev.gad.helpdesk.ticket.application.dto.CreateTicketCommand;
+import dev.gad.helpdesk.ticket.application.dto.ChangeTicketPriorityCommand;
 import dev.gad.helpdesk.ticket.application.dto.AddCommentCommand;
 import dev.gad.helpdesk.ticket.application.dto.AttachmentView;
 import dev.gad.helpdesk.ticket.application.dto.AssignTicketCommand;
@@ -14,6 +15,7 @@ import dev.gad.helpdesk.ticket.domain.models.Ticket;
 import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
 import dev.gad.helpdesk.ticket.domain.models.TicketComment;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.AddCommentRequest;
+import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.ChangePriorityRequest;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.CommentResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.response.AttachmentResponse;
 import dev.gad.helpdesk.ticket.infrastructure.adapters.in.rest.dto.request.CreateTicketRequest;
@@ -49,6 +51,11 @@ public interface TicketWebMapper {
 
     default AssignTicketCommand toCommand(UUID ticketId, AssignTicketRequest request) {
         return new AssignTicketCommand(ticketId, request.assigneeId(), request.expectedVersion());
+    }
+
+    default ChangeTicketPriorityCommand toCommand(UUID ticketId, ChangePriorityRequest request) {
+        return new ChangeTicketPriorityCommand(
+                ticketId, request.priority(), request.reason(), request.expectedVersion());
     }
 
     default TransitionTicketCommand toCommand(UUID ticketId, TransitionTicketRequest request) {

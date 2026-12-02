@@ -64,7 +64,11 @@ describe('asignación desde el detalle', () => {
       fixture.componentInstance as unknown as { selectedTechnician: WritableSignal<string> }
     ).selectedTechnician.set('technician-id');
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        'section[aria-label="Asignación de técnico"] button',
+      ) as HTMLButtonElement
+    ).click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(submitted).toEqual(['ticket-id', 'technician-id', 3, expect.any(String)]);

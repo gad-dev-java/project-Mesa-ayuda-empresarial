@@ -49,6 +49,14 @@ public record TicketHistory(
                 from.name(), to.name(), reason, occurredAt);
     }
 
+    public static TicketHistory priorityChanged(
+            UUID ticketId, UUID actorId, Priority from, Priority to,
+            String reason, Instant occurredAt) {
+        return new TicketHistory(
+                UUID.randomUUID(), ticketId, actorId, "PRIORITY_CHANGED",
+                from.name(), to.name(), reason, occurredAt);
+    }
+
     public static TicketHistory commentAdded(TicketComment comment, boolean firstResponse) {
         String action = comment.visibility() == CommentVisibility.INTERNAL
                 ? "INTERNAL_NOTE_ADDED"
