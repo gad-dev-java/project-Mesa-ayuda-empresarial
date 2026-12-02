@@ -7,5 +7,9 @@ frontend/dist/
 .env.*
 !.env.example
 env.local.json
+infra/sam/events/s3-object-created.json
+lambda/thumbnail/node_modules/
+infra/sam/.aws-sam/
+.npm-cache/
 *.local.env
 infra/local/secrets.yaml

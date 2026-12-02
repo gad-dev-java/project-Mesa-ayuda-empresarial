@@ -5,6 +5,7 @@ resources:
   - keycloak.yaml
   - applications.yaml
   - kafka.yaml
+  - seaweedfs.yaml
 configMapGenerator:
   - name: helpdesk-realm
     files:

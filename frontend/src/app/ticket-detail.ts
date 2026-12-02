@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, lastValueFrom, tap } from 'rxjs';
 import { AuthService } from './auth.service';
 import { slaStatus } from './sla-status';
 import {
@@ -168,9 +168,34 @@ interface TransitionAction {
         </section>
       }
       <h2>Adjuntos</h2>
-      <p>
-        {{ item.attachments.length ? item.attachments.length + ' adjunto(s)' : 'Sin adjuntos.' }}
-      </p>
+      @if (attachmentError()) { <p role="alert">{{ attachmentError() }}</p> }
+      @if (attachmentSuccess()) { <p role="status">{{ attachmentSuccess() }}</p> }
+      <ul>
+        @for (attachment of item.attachments; track attachment.id) {
+          <li>
+            @if (attachment.thumbnailUrl) {
+              <img [src]="attachment.thumbnailUrl" [alt]="'Miniatura de ' + attachment.fileName"
+                width="160" height="160" />
+            }
+            {{ attachment.fileName }} ({{ attachment.sizeBytes }} bytes)
+            <button type="button" (click)="downloadAttachment(attachment.id)">Descargar</button>
+          </li>
+        } @empty { <li>Sin adjuntos.</li> }
+      </ul>
+      <button type="button" (click)="refreshAttachments()">Actualizar adjuntos</button>
+      @if (item.status !== 'CLOSED' && canComment()) {
+        <section aria-label="Subir adjunto">
+          <label for="attachment-file">PNG, JPEG o PDF (máximo 10 MiB; cinco por ticket)</label>
+          <input #attachmentInput id="attachment-file" type="file"
+            accept="image/png,image/jpeg,application/pdf"
+            (change)="selectAttachment(attachmentInput.files?.item(0) ?? null)" />
+          <button type="button" (click)="uploadAttachment()"
+            [disabled]="!attachmentFile() || attachmentSaving() || item.attachments.length >= 5">
+            {{ attachmentSaving() ? 'Subiendo…' : 'Subir adjunto' }}
+          </button>
+          @if (attachmentSaving()) { <p role="status">{{ uploadProgress() }} %</p> }
+        </section>
+      }
     } @else {
       <p>Cargando ticket…</p>
     }
@@ -198,6 +223,11 @@ export class TicketDetail implements OnInit {
   protected readonly transitionError = signal('');
   protected readonly transitionSuccess = signal('');
   protected readonly transitioning = signal(false);
+  protected readonly attachmentFile = signal<File | null>(null);
+  protected readonly attachmentSaving = signal(false);
+  protected readonly attachmentError = signal('');
+  protected readonly attachmentSuccess = signal('');
+  protected readonly uploadProgress = signal(0);
 
   constructor() {
     const timer = setInterval(() => this.now.set(Date.now()), 60_000);
@@ -387,6 +417,85 @@ export class TicketDetail implements OnInit {
       );
     } finally {
       this.commentSaving.set(false);
+    }
+  }
+
+  protected selectAttachment(file: File | null): void {
+    this.attachmentFile.set(file);
+    this.attachmentError.set('');
+  }
+
+  protected async uploadAttachment(): Promise<void> {
+    const item = this.ticket();
+    const file = this.attachmentFile();
+    if (!item || !file || this.attachmentSaving()) return;
+    if (!['image/png', 'image/jpeg', 'application/pdf'].includes(file.type)
+      || file.size < 1 || file.size > 10 * 1024 * 1024 || item.attachments.length >= 5) {
+      this.attachmentError.set('Tipo, tamaño o cantidad de archivos no permitido.');
+      return;
+    }
+    this.attachmentSaving.set(true);
+    this.attachmentError.set('');
+    this.attachmentSuccess.set('');
+    this.uploadProgress.set(0);
+    try {
+      let attachmentId = '';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const signed = await firstValueFrom(this.api.presignAttachment(item.id, file));
+        attachmentId = signed.attachmentId;
+        try {
+          await lastValueFrom(this.api.uploadAttachment(signed.uploadUrl, file, signed.uploadHeaders)
+            .pipe(tap(event => {
+              if (event.type === HttpEventType.UploadProgress && event.total) {
+                this.uploadProgress.set(Math.round(100 * event.loaded / event.total));
+              }
+            })));
+          break;
+        } catch (failure) {
+          if (!(failure instanceof HttpErrorResponse) || failure.status !== 403 || attempt === 1) {
+            throw failure;
+          }
+        }
+      }
+      await firstValueFrom(this.api.completeAttachment(item.id, attachmentId));
+      this.ticket.set(await firstValueFrom(this.api.get(item.id)));
+      this.attachmentFile.set(null);
+      this.attachmentSuccess.set('Adjunto guardado. La miniatura puede aparecer después.');
+    } catch (failure) {
+      const status = failure instanceof HttpErrorResponse ? failure.status : 0;
+      this.attachmentError.set(status === 422
+        ? 'Tipo, tamaño o cantidad de archivos no permitido.'
+        : status === 409 ? 'La subida expiró o quedó incompleta. Vuelve a intentarlo.'
+          : 'No se pudo subir el adjunto.');
+    } finally {
+      this.attachmentSaving.set(false);
+    }
+  }
+
+  protected async refreshAttachments(): Promise<void> {
+    const item = this.ticket();
+    if (!item) return;
+    try {
+      this.ticket.set(await firstValueFrom(this.api.get(item.id)));
+      this.attachmentError.set('');
+    } catch {
+      this.attachmentError.set('No se pudieron actualizar los adjuntos.');
+    }
+  }
+
+  protected async downloadAttachment(attachmentId: string): Promise<void> {
+    const item = this.ticket();
+    if (!item) return;
+    try {
+      const signed = await firstValueFrom(this.api.attachmentDownloadUrl(item.id, attachmentId));
+      const link = document.createElement('a');
+      link.href = signed.downloadUrl;
+      link.rel = 'noopener';
+      link.target = '_blank';
+      link.click();
+      this.attachmentError.set('');
+    } catch {
+      this.attachmentError.set('No se pudo obtener la descarga del adjunto.');
     }
   }
 }

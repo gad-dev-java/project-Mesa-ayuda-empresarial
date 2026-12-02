@@ -52,10 +52,28 @@ export interface TicketComment {
   createdAt: string;
 }
 
+export interface TicketAttachment {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  state: 'READY';
+  thumbnailAvailable: boolean;
+  thumbnailUrl: string | null;
+  createdAt: string;
+}
+
+export interface PresignedAttachment {
+  attachmentId: string;
+  uploadUrl: string;
+  uploadHeaders: Record<string, string>;
+  expiresAt: string;
+}
+
 export interface TicketDetail extends TicketSummary {
   description: string;
   comments: TicketComment[];
-  attachments: unknown[];
+  attachments: TicketAttachment[];
   history: TicketHistoryItem[];
   version: number;
 }
@@ -139,6 +157,30 @@ export class TicketApiService {
       `${this.url}/${encodeURIComponent(id)}/comments`,
       { body, visibility },
       { headers: { 'Idempotency-Key': key } },
+    );
+  }
+
+  presignAttachment(ticketId: string, file: File) {
+    return this.http.post<PresignedAttachment>(
+      `${this.url}/${encodeURIComponent(ticketId)}/attachments/presign`,
+      { fileName: file.name, contentType: file.type, sizeBytes: file.size },
+    );
+  }
+
+  uploadAttachment(url: string, file: File, headers: Record<string, string>) {
+    return this.http.put(url, file, { headers, observe: 'events', reportProgress: true });
+  }
+
+  completeAttachment(ticketId: string, attachmentId: string) {
+    return this.http.post<TicketAttachment>(
+      `${this.url}/${encodeURIComponent(ticketId)}/attachments/${encodeURIComponent(attachmentId)}/complete`,
+      null,
+    );
+  }
+
+  attachmentDownloadUrl(ticketId: string, attachmentId: string) {
+    return this.http.get<{ downloadUrl: string; expiresAt: string }>(
+      `${this.url}/${encodeURIComponent(ticketId)}/attachments/${encodeURIComponent(attachmentId)}/download-url`,
     );
   }
 }

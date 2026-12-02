@@ -7,6 +7,8 @@ foreach ($name in @('HELPDESK_DB_PASSWORD', 'HELPDESK_ADMIN_PASSWORD', 'HELPDESK
         throw "Define $name antes de ejecutar este script."
     }
 }
+if (-not $env:HELPDESK_S3_ACCESS_KEY) { $env:HELPDESK_S3_ACCESS_KEY = 'helpdesk-local' }
+if (-not $env:HELPDESK_S3_SECRET_KEY) { $env:HELPDESK_S3_SECRET_KEY = [guid]::NewGuid().ToString('N') }
 
 Push-Location $repo
 try {
@@ -30,6 +32,8 @@ try {
         --from-literal="admin-password=$env:HELPDESK_ADMIN_PASSWORD" `
         --from-literal="demo-password=$env:HELPDESK_DEMO_PASSWORD" `
         --from-literal="directory-client-secret=$env:HELPDESK_DIRECTORY_CLIENT_SECRET" `
+        --from-literal="s3-access-key=$env:HELPDESK_S3_ACCESS_KEY" `
+        --from-literal="s3-secret-key=$env:HELPDESK_S3_SECRET_KEY" `
         --dry-run=client -o yaml | kubectl --context $profile apply -f -
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el Secret local.' }
 
@@ -40,7 +44,7 @@ try {
 
     kubectl --context $profile apply -k .\infra\local
     if ($LASTEXITCODE -ne 0) { throw 'Falló la aplicación de manifiestos.' }
-    foreach ($deployment in @('helpdesk-postgres', 'helpdesk-keycloak', 'helpdesk-kafka', 'helpdesk-ticket', 'helpdesk-notification', 'helpdesk-gateway')) {
+    foreach ($deployment in @('helpdesk-postgres', 'helpdesk-keycloak', 'helpdesk-kafka', 'helpdesk-seaweedfs', 'helpdesk-ticket', 'helpdesk-notification', 'helpdesk-gateway')) {
         kubectl --context $profile rollout status "deployment/$deployment" --timeout=300s
         if ($LASTEXITCODE -ne 0) { throw "No inició $deployment." }
     }
