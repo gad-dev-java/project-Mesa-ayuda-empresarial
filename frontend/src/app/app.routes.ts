@@ -8,6 +8,7 @@ import { TicketCreate } from './ticket-create';
 import { TicketList } from './ticket-list';
 import { TicketDetail } from './ticket-detail';
 import { NotificationInbox } from './notification-inbox';
+import { SlaPolicyAdmin } from './sla-policy-admin';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -45,6 +46,11 @@ export const routes: Routes = [
   {
     path: 'admin/categorias',
     component: CategoryAdmin,
+    canActivate: [roleGuard('ADMIN')],
+  },
+  {
+    path: 'admin/sla',
+    component: SlaPolicyAdmin,
     canActivate: [roleGuard('ADMIN')],
   },
   { path: '**', redirectTo: '' },

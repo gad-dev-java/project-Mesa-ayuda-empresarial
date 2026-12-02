@@ -293,16 +293,16 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] cada prioridad tiene `responseMinutes` y `resolutionMinutes` positivos.
-- [ ] el sistema calcula y guarda `response_due_at` y `resolution_due_at` al crear el ticket.
-- [ ] se muestra el plazo y su estado.
-- [ ] cambiar la política afecta solo a nuevos tickets.
+- [x] cada prioridad tiene `responseMinutes` y `resolutionMinutes` positivos.
+- [x] el sistema calcula y guarda `response_due_at` y `resolution_due_at` al crear el ticket.
+- [x] se muestra el plazo y su estado.
+- [x] cambiar la política afecta solo a nuevos tickets.
 
 **Casos borde y errores**
 
-- [ ] plazos cero, negativos o resolución menor que respuesta devuelven 400.
-- [ ] un no administrador recibe 403.
-- [ ] si falta política para una prioridad, no se permite crear el ticket y se informa un error de configuración.
+- [x] plazos cero, negativos o resolución menor que respuesta devuelven 400.
+- [x] un no administrador recibe 403.
+- [x] si falta política para una prioridad, no se permite crear el ticket y se informa un error de configuración.
 
 **Alcance técnico por capa**
 

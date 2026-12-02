@@ -1,12 +1,15 @@
 package dev.gad.helpdesk.ticket.domain.models;
 
-import java.util.Objects;
+import dev.gad.helpdesk.ticket.domain.exception.InvalidSlaPolicyException;
 
 public record SlaPolicy(Priority priority, int responseMinutes, int resolutionMinutes) {
     public SlaPolicy {
-        Objects.requireNonNull(priority, "priority");
+        if (priority == null) {
+            throw new InvalidSlaPolicyException("Prioridad requerida");
+        }
         if (responseMinutes <= 0 || resolutionMinutes < responseMinutes) {
-            throw new IllegalArgumentException("Política SLA inválida");
+            throw new InvalidSlaPolicyException(
+                    "Los plazos SLA deben ser positivos y la resolución no puede ser menor que la respuesta");
         }
     }
 }

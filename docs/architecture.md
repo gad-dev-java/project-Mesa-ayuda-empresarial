@@ -314,6 +314,8 @@ erDiagram
 
 HU-03 reserva la clave de idempotencia en PostgreSQL dentro de la misma transacción que inserta ticket, historial y evento outbox. La restricción única serializa reintentos concurrentes del mismo usuario y clave; un contenido distinto devuelve 409. Se precargan cuatro políticas SLA para calcular los vencimientos con un reloj inyectable y guardar minutos y fechas como snapshot. HU-08 publica el outbox en segundo plano; crear un ticket no requiere Kafka.
 
+HU-10 expone `GET /api/v1/sla-policies` y `PUT /api/v1/sla-policies/{priority}` solo para `ADMIN`. La actualización valida plazos positivos y resolución no menor que respuesta, y hace UPSERT con `updated_at` en `sla_policy`; así puede restaurar una prioridad ausente. `TicketService` consulta la política vigente al crear cada ticket, pero nunca recalcula los snapshots de tickets anteriores. El detalle muestra un estado informativo derivado de `response_due_at`, `resolution_due_at`, `first_responded_at` y `resolved_at` frente al reloj del navegador. Las banderas persistentes y alertas de incumplimiento llegarán en HU-11.
+
 ## 6. Contratos, seguridad y configuración
 
 - API pública: [`contracts/openapi.yaml`](contracts/openapi.yaml). Los servicios internos no exponen tablas ni entidades JPA.
