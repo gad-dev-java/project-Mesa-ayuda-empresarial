@@ -74,15 +74,25 @@ class TicketCommentIT {
         assertEquals(first, jdbc.queryForObject("SELECT first_responded_at FROM ticket WHERE id = ?", Timestamp.class, id));
         mvc.perform(get("/api/v1/tickets/" + id).with(role(REQUESTER, "EMPLEADO")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.comments.length()").value(3))
-                .andExpect(jsonPath("$.comments[1].body").value("Primera respuesta"));
+                .andExpect(jsonPath("$.comments[1].body").value("Primera respuesta"))
+                .andExpect(jsonPath("$.history.length()").value(3))
+                .andExpect(jsonPath("$.history[?(@.action == 'INTERNAL_NOTE_ADDED')]").isEmpty());
         mvc.perform(get("/api/v1/tickets/" + id).with(role(TECHNICIAN, "TECNICO")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.comments.length()").value(4));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.comments.length()").value(4))
+                .andExpect(jsonPath("$.history.length()").value(4));
         mvc.perform(get("/api/v1/tickets/" + id).with(jwt()
                         .jwt(token -> token.subject(REQUESTER.toString()))
                         .authorities(new SimpleGrantedAuthority("ROLE_EMPLEADO"),
                                 new SimpleGrantedAuthority("ROLE_TECNICO"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.comments.length()").value(3));
         assertEquals(3L, jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class));
+        assertEquals(4L, jdbc.queryForObject("SELECT count(*) FROM ticket_history", Long.class));
+        assertEquals(1L, jdbc.queryForObject(
+                "SELECT count(*) FROM ticket_history WHERE action = 'FIRST_RESPONSE'", Long.class));
+        assertEquals(1L, jdbc.queryForObject(
+                "SELECT count(*) FROM ticket_history WHERE action = 'INTERNAL_NOTE_ADDED'", Long.class));
+        assertEquals(0L, jdbc.queryForObject(
+                "SELECT count(*) FROM ticket_history WHERE new_value = 'Primera respuesta'", Long.class));
         assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE payload::text LIKE '%Primera respuesta%'", Long.class));
         assertEquals(REQUESTER.toString(), jdbc.queryForObject("""
                 SELECT payload->'recipientUserIds'->>0 FROM outbox_event
@@ -122,6 +132,7 @@ class TicketCommentIT {
         mvc.perform(comment(id, "PUBLIC", "Distinto", "replay-123").with(role(REQUESTER, "EMPLEADO")))
                 .andExpect(status().isConflict());
         assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM ticket_comment", Long.class));
+        assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM ticket_history", Long.class));
         assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class));
     }
 
@@ -147,6 +158,7 @@ class TicketCommentIT {
         }
         assertNull(jdbc.queryForObject("SELECT first_responded_at FROM ticket WHERE id = ?", Timestamp.class, id));
         assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM ticket_comment", Long.class));
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM ticket_history", Long.class));
         assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM idempotency_request", Long.class));
     }
 

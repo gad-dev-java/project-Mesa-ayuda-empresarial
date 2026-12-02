@@ -8,6 +8,7 @@ import { slaStatus } from './sla-status';
 import {
   TicketApiService,
   TicketDetail as TicketDetailModel,
+  TicketHistoryItem,
   Technician,
   TicketStatus,
 } from './ticket-api.service';
@@ -103,19 +104,26 @@ interface TransitionAction {
           </section>
         }
       }
-      <h2>Historial</h2>
-      <ul>
-        @for (entry of item.history; track entry.id) {
-          <li>
-            {{ entry.action }} — {{ entry.createdAt | date: 'medium' }}
-            @if (entry.reason) {
-              · Motivo: {{ entry.reason }}
-            }
-          </li>
-        } @empty {
-          <li>Sin cambios registrados.</li>
-        }
-      </ul>
+      <section aria-label="Historial del ticket">
+        <h2>Historial</h2>
+        <ol>
+          @for (entry of item.history; track entry.id) {
+            <li>
+              <strong>{{ historyLabel(entry) }}</strong>
+              · <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'medium' }}</time>
+              · {{ actorLabel(entry.actorId, item) }}
+              @if (historyChange(entry); as change) {
+                · {{ change }}
+              }
+              @if (entry.reason) {
+                · Motivo: {{ entry.reason }}
+              }
+            </li>
+          } @empty {
+            <li>Sin cambios registrados.</li>
+          }
+        </ol>
+      </section>
       <h2>Comentarios</h2>
       <ul>
         @for (comment of item.comments; track comment.id) {
@@ -240,6 +248,42 @@ export class TicketDetail implements OnInit {
 
   protected resolutionStatus(item: TicketDetailModel): string {
     return slaStatus(item.resolutionDueAt, item.resolvedAt, this.now());
+  }
+
+  protected historyLabel(entry: TicketHistoryItem): string {
+    switch (entry.action) {
+      case 'CREATED': return 'Ticket creado';
+      case 'ASSIGNED': return 'Técnico asignado';
+      case 'REASSIGNED': return 'Técnico reasignado';
+      case 'STATUS_CHANGED': return 'Estado actualizado';
+      case 'PRIORITY_CHANGED': return 'Prioridad actualizada';
+      case 'FIRST_RESPONSE': return 'Primera respuesta pública';
+      case 'PUBLIC_COMMENT_ADDED': return 'Comentario público';
+      case 'INTERNAL_NOTE_ADDED': return 'Nota interna';
+      case 'SLA_BREACHED': return 'Plazo SLA incumplido';
+      default: return entry.action;
+    }
+  }
+
+  protected historyChange(entry: TicketHistoryItem): string {
+    if (entry.action === 'STATUS_CHANGED' || entry.action === 'PRIORITY_CHANGED') {
+      return `${entry.oldValue ?? '—'} → ${entry.newValue ?? '—'}`;
+    }
+    if (entry.action === 'SLA_BREACHED') {
+      return entry.newValue === 'FIRST_RESPONSE' ? 'Primera respuesta' : 'Resolución';
+    }
+    if (entry.action === 'ASSIGNED' || entry.action === 'REASSIGNED') {
+      return `Técnico: ${entry.newValue ?? '—'}`;
+    }
+    return '';
+  }
+
+  protected actorLabel(actorId: string, item: TicketDetailModel): string {
+    if (actorId === '00000000-0000-0000-0000-000000000000') return 'Sistema';
+    if (actorId === this.auth.session()?.userId) return 'Tú';
+    if (actorId === item.requesterId) return 'Solicitante';
+    if (actorId === item.assigneeId) return 'Técnico asignado';
+    return actorId;
   }
 
   protected isAdmin(): boolean {

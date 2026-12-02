@@ -4,6 +4,7 @@ import dev.gad.helpdesk.ticket.application.dto.CommentReservation;
 import dev.gad.helpdesk.ticket.application.port.out.TicketCommentPort;
 import dev.gad.helpdesk.ticket.domain.models.CommentVisibility;
 import dev.gad.helpdesk.ticket.domain.models.TicketComment;
+import dev.gad.helpdesk.ticket.domain.models.TicketHistory;
 import dev.gad.helpdesk.ticket.domain.models.TicketLifecycle;
 import dev.gad.helpdesk.ticket.domain.models.TicketStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -67,10 +68,15 @@ public class TicketCommentPersistenceAdapter implements TicketCommentPort {
                 VALUES (?, ?, ?, ?, ?, ?)
                 """, comment.id(), comment.ticketId(), comment.authorId(), comment.body(),
                 comment.visibility().name(), Timestamp.from(comment.createdAt()));
-        if (firstResponse) {
-            jdbc.update("UPDATE ticket SET first_responded_at = ? WHERE id = ? AND first_responded_at IS NULL",
-                    Timestamp.from(comment.createdAt()), ticket.id());
-        }
+        boolean recordedFirstResponse = firstResponse && jdbc.update(
+                "UPDATE ticket SET first_responded_at = ? WHERE id = ? AND first_responded_at IS NULL",
+                Timestamp.from(comment.createdAt()), ticket.id()) == 1;
+        TicketHistory history = TicketHistory.commentAdded(comment, recordedFirstResponse);
+        jdbc.update("""
+                INSERT INTO ticket_history (id, ticket_id, actor_id, action, old_value, new_value, reason, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, history.id(), history.ticketId(), history.actorId(), history.action(),
+                history.oldValue(), history.newValue(), history.reason(), Timestamp.from(history.createdAt()));
         if (comment.visibility() == CommentVisibility.PUBLIC) {
             UUID eventId = UUID.randomUUID();
             Map<String, Object> payload = new LinkedHashMap<>();

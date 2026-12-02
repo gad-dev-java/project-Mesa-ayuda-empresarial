@@ -3,6 +3,7 @@ package dev.gad.helpdesk.ticket;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -125,6 +126,47 @@ class TicketQueryIT {
     }
 
     @Test
+    void readsChronologicalHistoryWithoutExposingInternalEntriesOrMutationEndpoint() throws Exception {
+        UUID category = category();
+        UUID id = ticket("Historial", ALICE, TECHNICIAN, category, "HIGH", "IN_PROGRESS", 1);
+        Instant start = Instant.parse("2026-01-01T00:01:00Z");
+        history(id, TECHNICIAN, "INTERNAL_NOTE_ADDED", null, UUID.randomUUID().toString(), null,
+                start.plusSeconds(7));
+        history(id, UUID.fromString("00000000-0000-0000-0000-000000000000"), "SLA_BREACHED",
+                null, "RESOLUTION", null, start.plusSeconds(6));
+        history(id, TECHNICIAN, "FIRST_RESPONSE", null, UUID.randomUUID().toString(), null,
+                start.plusSeconds(5));
+        history(id, TECHNICIAN, "STATUS_CHANGED", "ASSIGNED", "IN_PROGRESS", null,
+                start.plusSeconds(4));
+        history(id, ADMIN, "PRIORITY_CHANGED", "MEDIUM", "HIGH", "Impacto mayor",
+                start.plusSeconds(3));
+        history(id, ADMIN, "ASSIGNED", null, TECHNICIAN.toString(), null,
+                start.plusSeconds(2));
+
+        mvc.perform(get("/api/v1/tickets/" + id).with(role(ALICE, "EMPLEADO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.history.length()").value(6))
+                .andExpect(jsonPath("$.history[0].action").value("CREATED"))
+                .andExpect(jsonPath("$.history[1].action").value("ASSIGNED"))
+                .andExpect(jsonPath("$.history[2].action").value("PRIORITY_CHANGED"))
+                .andExpect(jsonPath("$.history[2].reason").value("Impacto mayor"))
+                .andExpect(jsonPath("$.history[3].action").value("STATUS_CHANGED"))
+                .andExpect(jsonPath("$.history[4].action").value("FIRST_RESPONSE"))
+                .andExpect(jsonPath("$.history[5].action").value("SLA_BREACHED"));
+        mvc.perform(get("/api/v1/tickets/" + id).with(role(TECHNICIAN, "TECNICO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.history.length()").value(7))
+                .andExpect(jsonPath("$.history[6].action").value("INTERNAL_NOTE_ADDED"));
+        mvc.perform(get("/api/v1/tickets/" + id).with(role(BOB, "EMPLEADO")))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/tickets/" + id + "/history/" + UUID.randomUUID())
+                        .with(role(ADMIN, "ADMIN")))
+                .andExpect(status().isNotFound());
+        assertEquals(7L, jdbc.queryForObject(
+                "SELECT count(*) FROM ticket_history WHERE ticket_id = ?", Long.class, id));
+    }
+
+    @Test
     void invalidParametersAndMissingAuthenticationReturnClientErrors() throws Exception {
         mvc.perform(get("/api/v1/tickets"))
                 .andExpect(status().isUnauthorized());
@@ -151,6 +193,16 @@ class TicketQueryIT {
         UUID id = UUID.randomUUID();
         jdbc.update("INSERT INTO category (id, name, active) VALUES (?, ?, true)", id, "Category-" + id);
         return id;
+    }
+
+    private void history(UUID ticketId, UUID actor, String action, String oldValue, String newValue,
+            String reason, Instant createdAt) {
+        jdbc.update("""
+                INSERT INTO ticket_history
+                    (id, ticket_id, actor_id, action, old_value, new_value, reason, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), ticketId, actor, action, oldValue, newValue, reason,
+                Timestamp.from(createdAt));
     }
 
     private UUID ticket(
