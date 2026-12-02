@@ -184,9 +184,11 @@ paths:
       tags: [Tickets]
       summary: Obtiene un ticket autorizado, comentarios e historial
       description: >-
-        Un ticket inexistente o ajeno devuelve 404. Comentarios y adjuntos quedan
-        vacíos hasta que sus historias los incorporen; las notas internas solo
-        serán visibles para técnicos y administradores.
+        Un ticket inexistente o ajeno devuelve 404. El historial es de solo lectura,
+        se ordena por createdAt e id ascendentes y registra creación, asignación,
+        transición, comentarios, primera respuesta e incumplimientos SLA. Los cambios
+        de prioridad aparecerán cuando se implemente HU-14. Las notas internas y sus
+        entradas de historial solo son visibles para administradores y el técnico asignado.
       operationId: getTicket
       parameters:
         - $ref: '#/components/parameters/TicketId'
@@ -714,10 +716,18 @@ components:
         createdAt: { type: string, format: date-time }
     HistoryItem:
       type: object
+      description: >-
+        Entrada auditable de solo lectura. El contenido de los comentarios no se duplica
+        aquí; newValue contiene el identificador del comentario para las acciones de
+        comentario. INTERNAL_NOTE_ADDED se omite para el solicitante.
       required: [id, action, actorId, createdAt]
       properties:
         id: { type: string, format: uuid }
-        action: { type: string }
+        action:
+          type: string
+          description: >-
+            CREATED, ASSIGNED, REASSIGNED, PRIORITY_CHANGED, STATUS_CHANGED, FIRST_RESPONSE,
+            PUBLIC_COMMENT_ADDED, INTERNAL_NOTE_ADDED o SLA_BREACHED.
         actorId: { type: string, format: uuid }
         oldValue: { type: [string, 'null'] }
         newValue: { type: [string, 'null'] }

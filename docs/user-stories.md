@@ -375,14 +375,16 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 **Criterios de aceptación**
 
 - [ ] el historial ordena creación, asignación, cambio de prioridad, transición, respuesta e incumplimiento SLA por fecha.
-- [ ] los registros no se editan desde la API.
-- [ ] las notas internas no se revelan al solicitante.
+- [x] los registros no se editan desde la API.
+- [x] las notas internas no se revelan al solicitante.
+
+La primera casilla queda pendiente de la escritura real de `PRIORITY_CHANGED` en HU-14. HU-13 ya ordena y presenta esa acción cuando existe; HU-11 ya escribe los incumplimientos SLA.
 
 **Casos borde y errores**
 
-- [ ] un usuario ajeno recibe 404.
-- [ ] una petición repetida no genera entradas idénticas.
-- [ ] un evento Kafka duplicado no altera el historial del ticket.
+- [x] un usuario ajeno recibe 404.
+- [x] una petición repetida no genera entradas idénticas.
+- [x] un evento Kafka duplicado no altera el historial del ticket.
 
 **Alcance técnico por capa**
 

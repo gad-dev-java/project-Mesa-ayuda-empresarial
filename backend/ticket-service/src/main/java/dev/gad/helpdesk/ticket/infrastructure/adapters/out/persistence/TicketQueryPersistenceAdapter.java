@@ -120,8 +120,8 @@ public class TicketQueryPersistenceAdapter implements TicketQueryPort {
                         """
                         SELECT id, ticket_id, actor_id, action, old_value, new_value, reason, created_at
                         FROM ticket_history WHERE ticket_id = :ticketId
-                        ORDER BY created_at ASC, id ASC
-                        """,
+                        """ + (includeInternal ? "" : " AND action <> 'INTERNAL_NOTE_ADDED'")
+                                + " ORDER BY created_at ASC, id ASC",
                         parameters,
                         (rs, row) ->
                                 new TicketHistory(
