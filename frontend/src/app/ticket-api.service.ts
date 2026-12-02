@@ -32,6 +32,8 @@ export interface TicketSummary {
   resolutionDueAt: string;
   firstRespondedAt?: string | null;
   resolvedAt?: string | null;
+  responseBreached?: boolean;
+  resolutionBreached?: boolean;
 }
 
 export interface TicketHistoryItem {
@@ -95,6 +97,7 @@ export interface TicketFilters {
   priority?: TicketPriority;
   categoryId?: string;
   q?: string;
+  breached?: boolean;
   page: number;
   size: number;
 }
@@ -119,6 +122,7 @@ export class TicketApiService {
     if (filters.priority) params['priority'] = filters.priority;
     if (filters.categoryId) params['categoryId'] = filters.categoryId;
     if (filters.q) params['q'] = filters.q;
+    if (filters.breached) params['breached'] = 'true';
     return this.http.get<TicketPage>(this.url, { params });
   }
 

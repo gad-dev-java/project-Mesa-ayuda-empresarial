@@ -34,7 +34,7 @@ public class TicketQueryService implements QueryTicketsUseCase {
         String text = query.text() == null || query.text().isBlank() ? null : query.text().trim();
         return tickets.findPage(
                 new TicketQuery(
-                        query.status(), query.priority(), query.categoryId(), text,
+                        query.status(), query.priority(), query.categoryId(), text, query.breached(),
                         query.page(), query.size()),
                 actorId,
                 roles);

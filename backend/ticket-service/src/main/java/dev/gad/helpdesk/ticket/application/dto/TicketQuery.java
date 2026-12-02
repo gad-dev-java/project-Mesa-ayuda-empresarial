@@ -10,5 +10,6 @@ public record TicketQuery(
         Priority priority,
         UUID categoryId,
         String text,
+        boolean breached,
         int page,
         int size) {}
