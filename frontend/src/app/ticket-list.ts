@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Category, CategoryApiService } from './category-api.service';
 import { TicketApiService, TicketPage, TicketPriority, TicketStatus } from './ticket-api.service';
@@ -11,7 +11,10 @@ import { TicketApiService, TicketPage, TicketPriority, TicketStatus } from './ti
   imports: [FormsModule, RouterLink, DatePipe],
   template: `
     <h1>Tickets</h1>
+    @if (breachedOnly) { <h2>Tickets con SLA vencido</h2> }
     <form (ngSubmit)="search()">
+      <label for="ticket-breached-filter">Solo vencidos</label>
+      <input id="ticket-breached-filter" type="checkbox" name="breached" [(ngModel)]="breachedOnly" />
       <label for="ticket-status">Estado</label>
       <select id="ticket-status" name="status" [(ngModel)]="statusFilter">
         <option value="">Todos</option>
@@ -56,6 +59,8 @@ import { TicketApiService, TicketPage, TicketPriority, TicketStatus } from './ti
           <li>
             <a [routerLink]="['/tickets', ticket.id]">{{ ticket.title }}</a>
             — {{ ticket.status }} — {{ ticket.priority }} — {{ ticket.createdAt | date: 'medium' }}
+            @if (ticket.responseBreached) { <strong> · Primera respuesta vencida</strong> }
+            @if (ticket.resolutionBreached) { <strong> · Resolución vencida</strong> }
           </li>
         } @empty {
           <li>No hay tickets para estos filtros.</li>
@@ -99,6 +104,7 @@ import { TicketApiService, TicketPage, TicketPriority, TicketStatus } from './ti
 })
 export class TicketList implements OnInit {
   private readonly api = inject(TicketApiService);
+  private readonly route = inject(ActivatedRoute);
   private readonly categoryApi = inject(CategoryApiService);
   protected readonly page = signal<TicketPage | null>(null);
   protected readonly categories = signal<Category[]>([]);
@@ -109,6 +115,7 @@ export class TicketList implements OnInit {
   protected priorityFilter: TicketPriority | '' = '';
   protected categoryFilter = '';
   protected textFilter = '';
+  protected breachedOnly = this.route.snapshot.queryParamMap.get('breached') === 'true';
   private currentPage = 0;
 
   async ngOnInit(): Promise<void> {
@@ -141,6 +148,7 @@ export class TicketList implements OnInit {
             priority: this.priorityFilter || undefined,
             categoryId: this.categoryFilter || undefined,
             q: this.textFilter.trim() || undefined,
+            breached: this.breachedOnly,
             page: this.currentPage,
             size: 20,
           }),

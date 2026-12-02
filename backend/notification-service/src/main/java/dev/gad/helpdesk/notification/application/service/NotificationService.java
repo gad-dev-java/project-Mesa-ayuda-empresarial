@@ -45,7 +45,7 @@ public class NotificationService implements ProcessTicketEventUseCase, Notificat
             case "TicketAssigned" -> "Ticket asignado";
             case "TicketStatusChanged" -> "El estado del ticket cambió";
             case "PublicCommentAdded" -> "Nuevo comentario público";
-            case "TicketSlaBreached" -> "Plazo SLA vencido";
+            case "TicketSlaBreached" -> slaText(event);
             default -> throw new IllegalArgumentException("Tipo de evento no admitido");
         };
         List<Notification> items = new LinkedHashSet<>(event.recipientUserIds()).stream()
@@ -58,6 +58,17 @@ public class NotificationService implements ProcessTicketEventUseCase, Notificat
         } else {
             log.info("Duplicate ticket event ignored: eventId={}", event.eventId());
         }
+    }
+
+    private static String slaText(TicketEvent event) {
+        if (event.data() == null || event.data().get("dueAt") == null) {
+            throw new IllegalArgumentException("Evento SLA sin vencimiento");
+        }
+        return switch (String.valueOf(event.data().get("kind"))) {
+            case "FIRST_RESPONSE" -> "Venció el plazo de primera respuesta";
+            case "RESOLUTION" -> "Venció el plazo de resolución";
+            default -> throw new IllegalArgumentException("Tipo de incumplimiento SLA inválido");
+        };
     }
 
     @Override

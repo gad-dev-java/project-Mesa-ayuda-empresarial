@@ -96,11 +96,12 @@ public class TicketController {
             @RequestParam(required = false) Priority priority,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "false") boolean breached,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             Authentication authentication) {
         return mapper.toPage(queries.list(
-                new TicketQuery(status, priority, categoryId, q, page, size),
+                new TicketQuery(status, priority, categoryId, q, breached, page, size),
                 JwtPrincipal.id(authentication), JwtPrincipal.roles(authentication)));
     }
 

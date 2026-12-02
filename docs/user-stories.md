@@ -320,22 +320,22 @@ El productor fija `recipientUserIds` (puede estar vacío); notificaciones no con
 
 **Criterios de aceptación**
 
-- [ ] un proceso periódico marca por separado el vencimiento de primera respuesta y resolución.
-- [ ] inserta historial y evento `TicketSlaBreached`.
-- [ ] cada tipo de incumplimiento se registra una sola vez por ticket.
-- [ ] el panel muestra tickets vencidos.
+- [x] un proceso periódico marca por separado el vencimiento de primera respuesta y resolución.
+- [x] inserta historial y evento `TicketSlaBreached`.
+- [x] cada tipo de incumplimiento se registra una sola vez por ticket.
+- [x] el panel muestra tickets vencidos.
 
 **Casos borde y errores**
 
-- [ ] un ticket resuelto antes del plazo no genera vencimiento de resolución.
-- [ ] una ejecución repetida del proceso no duplica eventos.
-- [ ] `WAITING_FOR_USER` no pausa el reloj en la versión 1.0.
+- [x] un ticket resuelto antes del plazo no genera vencimiento de resolución.
+- [x] una ejecución repetida del proceso no duplica eventos.
+- [x] `WAITING_FOR_USER` no pausa el reloj en la versión 1.0.
 
 **Alcance técnico por capa**
 
 - **Infra/Cloud (Keycloak, Kafka, S3, Lambda, Redis):** Usar el programador de `ticket-service` y Kafka existente; sin broker nuevo.
 - **BD/Migraciones (Flyway):** Usar banderas de incumplimiento, historial y outbox; añadir índices Flyway sobre vencimientos.
-- **Contratos (OpenAPI/AsyncAPI):** Evento `TicketSlaBreached` en JSON Schema; reutilizar listados/métricas REST existentes.
+- **Contratos (OpenAPI/AsyncAPI):** Evento `TicketSlaBreached` en JSON Schema y filtro `breached=true` del listado REST; las métricas agregadas corresponden a HU-12.
 - **Backend (Spring Boot):** Ejecutar detector periódico idempotente para primera respuesta y resolución; auditar y publicar alerta.
 - **Frontend (Angular):** Mostrar tickets vencidos y alertas en panel/listado de técnico y administrador.
 

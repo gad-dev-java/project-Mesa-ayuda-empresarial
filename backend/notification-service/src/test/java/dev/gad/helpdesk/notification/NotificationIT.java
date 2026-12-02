@@ -107,6 +107,20 @@ class NotificationIT {
     }
 
     @Test
+    void slaAlertsDistinguishResponseAndResolution() throws Exception {
+        UUID ticketId = UUID.randomUUID();
+        service.process(slaEvent(ticketId, "FIRST_RESPONSE"));
+        service.process(slaEvent(ticketId, "RESOLUTION"));
+        mvc.perform(get("/api/v1/notifications").with(role(ALICE)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].text").value("Venció el plazo de resolución"))
+                .andExpect(jsonPath("$.items[1].text").value("Venció el plazo de primera respuesta"));
+        mvc.perform(get("/api/v1/notifications").with(role(BOB)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
     void databaseFailureRollsBackProcessedMarker() {
         jdbc.execute("""
                 CREATE FUNCTION hu08_block_notification() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -129,7 +143,13 @@ class NotificationIT {
 
     private static TicketEvent event(String type, UUID ticketId, List<UUID> recipients) {
         return new TicketEvent(UUID.randomUUID(), 1, type, Instant.now(), ticketId,
-                ALICE, recipients, Map.of());
+                ALICE, recipients, type.equals("TicketSlaBreached")
+                        ? Map.of("kind", "FIRST_RESPONSE", "dueAt", Instant.now().toString()) : Map.of());
+    }
+
+    private static TicketEvent slaEvent(UUID ticketId, String kind) {
+        return new TicketEvent(UUID.randomUUID(), 1, "TicketSlaBreached", Instant.now(), ticketId,
+                null, List.of(ALICE), Map.of("kind", kind, "dueAt", Instant.now().toString()));
     }
 
     private static RequestPostProcessor role(UUID userId) {

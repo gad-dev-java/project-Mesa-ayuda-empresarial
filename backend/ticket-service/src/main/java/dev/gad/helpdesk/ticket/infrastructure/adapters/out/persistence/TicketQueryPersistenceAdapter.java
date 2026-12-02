@@ -84,6 +84,9 @@ public class TicketQueryPersistenceAdapter implements TicketQueryPort {
             predicates.add("(t.title ILIKE :text ESCAPE '!' OR t.description ILIKE :text ESCAPE '!')");
             parameters.addValue("text", "%" + escapeLike(query.text()) + "%");
         }
+        if (query.breached()) {
+            predicates.add("(t.response_breached = TRUE OR t.resolution_breached = TRUE)");
+        }
         String where = predicates.isEmpty() ? "" : " WHERE " + String.join(" AND ", predicates);
         long total =
                 jdbc.queryForObject("SELECT count(*) FROM ticket t" + where, parameters, Long.class);

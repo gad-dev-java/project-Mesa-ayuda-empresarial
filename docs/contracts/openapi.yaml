@@ -138,6 +138,10 @@ paths:
         - name: q
           in: query
           schema: { type: string, maxLength: 100 }
+        - name: breached
+          in: query
+          description: Si es true, muestra solo tickets con al menos un incumplimiento SLA registrado.
+          schema: { type: boolean, default: false }
         - name: page
           in: query
           schema: { type: integer, minimum: 0, default: 0 }

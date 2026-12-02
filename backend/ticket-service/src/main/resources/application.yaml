@@ -35,6 +35,9 @@ helpdesk:
   outbox:
     enabled: ${OUTBOX_ENABLED:false}
     fixed-delay-ms: ${OUTBOX_FIXED_DELAY_MS:2000}
+  sla:
+    enabled: ${SLA_DETECTION_ENABLED:false}
+    fixed-delay-ms: ${SLA_DETECTION_FIXED_DELAY_MS:30000}
   directory:
     url: ${KEYCLOAK_DIRECTORY_URL:http://localhost:8081}
     realm: helpdesk

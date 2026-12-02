@@ -21,6 +21,8 @@ describe('lista de tickets', () => {
           createdAt: '2026-12-01T12:00:00Z',
           responseDueAt: '2026-12-01T13:00:00Z',
           resolutionDueAt: '2026-12-02T12:00:00Z',
+          responseBreached: true,
+          resolutionBreached: false,
         },
       ],
       page: 0,
@@ -53,6 +55,16 @@ describe('lista de tickets', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('21 ticket(s)');
     expect(fixture.nativeElement.querySelector('a[href="/tickets/ticket-1"]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Primera respuesta vencida');
+
+    const breached = fixture.nativeElement.querySelector('#ticket-breached-filter') as HTMLInputElement;
+    breached.checked = true;
+    breached.dispatchEvent(new Event('change'));
+    fixture.nativeElement.querySelector('form').dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+    expect(calls.at(-1)?.breached).toBe(true);
 
     const input = fixture.nativeElement.querySelector('#ticket-text') as HTMLInputElement;
     input.value = ' impresora ';

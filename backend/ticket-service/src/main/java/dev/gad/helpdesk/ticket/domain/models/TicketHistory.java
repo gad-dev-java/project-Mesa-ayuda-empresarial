@@ -13,6 +13,13 @@ public record TicketHistory(
         String newValue,
         String reason,
         Instant createdAt) {
+    public static final UUID SYSTEM_ACTOR_ID = new UUID(0, 0);
+
+    public static TicketHistory slaBreached(UUID ticketId, SlaBreachKind kind, Instant occurredAt) {
+        return new TicketHistory(UUID.randomUUID(), ticketId, SYSTEM_ACTOR_ID,
+                "SLA_BREACHED", null, kind.name(), null, occurredAt);
+    }
+
     public static TicketHistory created(Ticket ticket) {
         return new TicketHistory(
                 UUID.randomUUID(),
